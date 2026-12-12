@@ -1,0 +1,32 @@
+# Contexto de build = raiz do monorepo. Tudo que não precisa ir para a imagem fica de fora.
+**/node_modules
+**/dist
+**/dev-dist
+**/.dev-dist
+**/coverage
+**/.vitest
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+**/blob-report
+**/.vite
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.gitignore
+.progresso
+.vscode
+.idea
+.DS_Store
+*.log
+# Código gerado: o `prisma generate` roda dentro da imagem.
+apps/api/src/generated
+# Testes e material que a imagem não usa
+apps/api/test
+apps/api/**/*.spec.ts
+apps/api/**/*.int-spec.ts
+e2e
+docs
+scripts
+*.md

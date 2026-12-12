@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.progresso
+.env
+.env.*
+apps/api
+!apps/api/package.json
+docs
+e2e

@@ -1,0 +1,1467 @@
+// Modelo de dados do Mirante (credenciamento + vendas do BRL Experience) — mapa e regras em docs/mirante/README.md;
+// explicação das tabelas herdadas do Credenciador em docs/03-modelo-de-dados.md.
+//
+// O Prisma NÃO modela índice único parcial, CHECK nem trigger: essas regras vivem em SQL dentro das
+// migrations (prisma/migrations/*/migration.sql) e estão listadas no comentário de cada modelo.
+// Índices "comuns" com classe de operador (GIN trigram, text_pattern_ops) PRECISAM estar declarados
+// aqui, senão o `prisma migrate dev` tenta removê-los. Índices PARCIAIS ficam só no SQL (o Prisma os ignora).
+//
+// Dinheiro: sempre em CENTAVOS (Int). R$ 42.000,00 = 4200000. Limite de Int (R$ 21 mi) cobre qualquer linha;
+// somatórios são feitos em SQL (bigint) e convertidos com Number().
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Enums (idênticos a packages/shared/src/enums.ts) ────────────────────────
+
+/// Perfis da equipe. Uma pessoa tem VÁRIOS (users.roles). O cliente não tem conta: é participante importado.
+enum Role {
+  ADMIN
+  LEADER
+  CASHIER
+  SELLER
+  CREDENTIALER
+}
+
+/// INVITED = convite pendente (sem senha) · ACTIVE · BLOCKED (sessões derrubadas; volta com desbloqueio)
+/// · DEACTIVATED (sem apagar: vendas continuam creditadas)
+enum UserStatus {
+  INVITED
+  ACTIVE
+  BLOCKED
+  DEACTIVATED
+}
+
+/// Situação do envio do acesso (convite) pelo WhatsApp.
+enum AccessMessageStatus {
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  CANCELED
+}
+
+enum DocumentType {
+  CPF
+  CNPJ
+}
+
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+/// PENDING = autorizado e ainda sem check-in · VALIDATED = já teve ao menos um check-in (validated_at = o primeiro)
+/// · REVOKED = sem autorização. O check-in é POR DIA (ticket_validations.event_day).
+enum TicketStatus {
+  PENDING
+  VALIDATED
+  REVOKED
+}
+
+/// Origem da autorização (de onde veio a linha que criou o ingresso).
+enum TicketSource {
+  SPREADSHEET
+  EDUZZ
+  TYPEFORM
+  MANUAL
+}
+
+/// Venda ou cortesia (doc 03 do Mirante: participante.origem).
+enum TicketOrigin {
+  SALE
+  COURTESY
+}
+
+enum ValidationOutcome {
+  APPROVED
+  DUPLICATE
+  REVOKED
+}
+
+enum ValidationMethod {
+  QR_NATIVE
+  QR_EXTERNAL
+  SHORT_CODE
+  MANUAL_SEARCH
+}
+
+/// Ocorrências do credenciamento (F4).
+enum CheckinIncidentKind {
+  INVALID_QR
+  ALREADY_USED_TODAY
+  NOT_IN_BASE
+  DATA_CORRECTED
+}
+
+enum ImportStatus {
+  UPLOADED
+  VALIDATED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELED
+}
+
+enum ImportFileType {
+  XLSX
+  CSV
+}
+
+/// TICKETS = base de ingressos (Eduzz/planilha): cria/atualiza clientes e ingressos.
+/// ENRICH = dados complementares (Typeform): só completa clientes já existentes (CPF → e-mail → nome).
+enum ImportMode {
+  TICKETS
+  ENRICH
+}
+
+enum ImportRowAnalysis {
+  NEW
+  NEW_TICKET
+  UPDATE
+  UNCHANGED
+  DUPLICATE_IN_FILE
+  NOT_MATCHED
+  INVALID
+}
+
+enum ImportRowResult {
+  CREATED
+  UPDATED
+  SKIPPED
+  FAILED
+}
+
+enum IssueSeverity {
+  ERROR
+  WARNING
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+enum FilePurpose {
+  USER_PHOTO
+  PAYMENT_RECEIPT
+  REFUND_RECEIPT
+  PRODUCT_LOGO
+}
+
+/// À vista ou parcelado (preço do cardápio).
+enum PaymentCondition {
+  CASH
+  INSTALLMENTS
+}
+
+/// Status = o estágio MAIS AVANÇADO atingido. As datas (closed_at, form_filled_at, paid_at...) contam a história:
+/// um pedido pode ser pago antes do formulário (fica PAID com form_filled_at nulo).
+enum OrderStatus {
+  OPEN
+  CLOSED
+  FORM_FILLED
+  /// Quitado, aguardando a aprovação do pagamento (líder do vendedor ou ADMIN). Não conta na meta.
+  PAYMENT_REVIEW
+  PAID
+  CONTRACT_SIGNED
+  CANCELED
+}
+
+/// SELLER = montado por vendedor (tag aplicada ao fechar) · CASHIER = venda sem credenciamento criada no caixa.
+enum OrderChannel {
+  SELLER
+  CASHIER
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT
+  DEBIT
+  TRANSFER
+  CASH
+}
+
+enum ReconciliationStatus {
+  REGISTERED
+  CHECKED
+  DIVERGENT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum CancellationKind {
+  TOTAL
+  PARTIAL
+  EXCHANGE
+}
+
+/// Situação em que o modelo de WhatsApp é sugerido no topo (doc 09).
+enum TemplateSuggestion {
+  NO_ORDER
+  ORDER_OPEN
+  ORDER_CLOSED
+  FORM_REMINDER
+  FORM_FILLED
+  PAID
+  SCARCITY
+  POST_EVENT
+}
+
+enum NoticeKind {
+  SALE
+  MILESTONE
+  ANNOUNCEMENT
+  FORM_FILLED
+  APPROVAL_REQUESTED
+  APPROVAL_DECIDED
+  ORDER_CANCELED
+  SYSTEM
+}
+
+enum AssistantRole {
+  USER
+  ASSISTANT
+}
+
+// ── Eventos ─────────────────────────────────────────────────────────────────
+
+/// SQL: único parcial (is_default) WHERE is_default · CHECK ends_at >= starts_at
+///      CHECK goal_window_end >= goal_window_start · CHECK capacity/expected_attendance >= 0
+model Event {
+  id                             String      @id @default(uuid(7)) @db.Uuid
+  slug                           String      @unique @db.VarChar(80)
+  name                           String      @db.VarChar(160)
+  description                    String?
+  venue                          String?     @db.VarChar(200)
+  startsAt                       DateTime?   @map("starts_at") @db.Timestamptz(6)
+  endsAt                         DateTime?   @map("ends_at") @db.Timestamptz(6)
+  timezone                       String      @default("America/Sao_Paulo") @db.VarChar(64)
+  status                         EventStatus @default(ACTIVE)
+  isDefault                      Boolean     @default(false) @map("is_default")
+  externalQrRequiresConfirmation Boolean     @default(true) @map("external_qr_requires_confirmation")
+  /// Dias do evento no fuso do evento, em ordem (ex.: {2026-11-20, 2026-11-21}). Dia 1 = days[0].
+  days                           DateTime[]  @default([]) @db.Date
+  /// Janela da meta (datas no fuso do evento, inclusivas). Pós-evento = dia seguinte ao último dia até o fim da janela.
+  goalWindowStart                DateTime?   @map("goal_window_start") @db.Date
+  goalWindowEnd                  DateTime?   @map("goal_window_end") @db.Date
+  /// Lugares (ex.: 2078).
+  capacity                       Int?
+  /// Público esperado ("presentes de N esperados").
+  expectedAttendance             Int?        @map("expected_attendance")
+  /// Local do caixa (variável {local_caixa} dos modelos de WhatsApp).
+  cashierLocation                String?     @map("cashier_location") @db.VarChar(200)
+  /// Produto usado em "faltam X, cerca de N <produto>" na meta.
+  goalReferenceProductId         String?     @map("goal_reference_product_id") @db.Uuid
+  /// Ponto de partida do "Resetar para o evento real": só o que foi criado depois dele é apagado no reset.
+  resetBaselineAt                DateTime?   @map("reset_baseline_at") @db.Timestamptz(6)
+  createdAt                      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  goalReferenceProduct Product?             @relation("EventGoalReferenceProduct", fields: [goalReferenceProductId], references: [id], onDelete: SetNull)
+  categories           TicketCategory[]
+  tickets              Ticket[]
+  imports              Import[]
+  validations          TicketValidation[]
+  incidents            CheckinIncident[]
+  products             Product[]            @relation("EventProducts")
+  scheduleItems        ScheduleItem[]
+  orders               Order[]
+  milestones           GoalMilestone[]
+  notices              Notice[]
+  assistantKnowledge   AssistantKnowledge?
+  badgeLabelPrints     BadgeLabelPrint[]
+  labelPrintJobs       BadgeLabelPrintJob[]
+
+  @@map("events")
+}
+
+// ── Participantes: pessoa (customers) + participação no evento (tickets) ────
+
+/// SQL: CHECK de formato do documento conforme document_type
+/// (CPF = 11 dígitos; CNPJ = 12 caracteres [0-9A-Z] + 2 dígitos) · CHECK de formato de company_document.
+///      índice customers_document_prefix_idx (document text_pattern_ops) WHERE document IS NOT NULL — busca por
+///      prefixo; fica só no SQL porque o Prisma não reconhece text_pattern_ops em btree e geraria drift eterno.
+model Customer {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  /// Forma normalizada (sem máscara). Sai completo só por ação auditada ("revelar documento").
+  document         String       @unique
+  documentType     DocumentType @map("document_type")
+  /// Nulo quando a planilha não trouxe o nome.
+  name             String?      @db.VarChar(160)
+  /// name em minúsculas e sem acentos (normalizeSearchText); "" quando não há nome.
+  nameSearch       String       @default("") @map("name_search")
+  email            String?      @db.Citext
+  /// Telefone ATUAL (só dígitos, com DDD; DDI opcional) — usado no link wa.me.
+  phone            String?      @db.VarChar(20)
+  /// Telefone como veio da primeira importação (nunca muda depois).
+  phoneOriginal    String?      @map("phone_original") @db.VarChar(20)
+  phoneChangedById String?      @map("phone_changed_by_id") @db.Uuid
+  phoneChangedAt   DateTime?    @map("phone_changed_at") @db.Timestamptz(6)
+  company          String?      @db.VarChar(160)
+  /// company normalizada (normalizeSearchText); "" quando não há empresa.
+  companySearch    String       @default("") @map("company_search")
+  jobTitle         String?      @map("job_title") @db.VarChar(120)
+  /// Faixa de faturamento como respondida (texto livre do Typeform).
+  revenueRange     String?      @map("revenue_range") @db.VarChar(80)
+  /// Faixa de colaboradores como respondida.
+  employeeCount    String?      @map("employee_count") @db.VarChar(40)
+  /// CNPJ da empresa (normalizado), distinto do documento do participante.
+  companyDocument  String?      @map("company_document") @db.VarChar(14)
+  /// Endereço da empresa (formulário de fechamento): { zipCode, street, number, complement, district, city, state }.
+  address          Json?        @db.JsonB
+  /// Última vez que dados complementares (Typeform) foram aplicados.
+  enrichedAt       DateTime?    @map("enriched_at") @db.Timestamptz(6)
+  /// Cruzamento por nome (ou outro caso duvidoso) marcado para revisão do admin.
+  needsReview      Boolean      @default(false) @map("needs_review")
+  reviewReason     String?      @map("review_reason") @db.VarChar(200)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  phoneChangedBy   User?                   @relation("CustomerPhoneChangedBy", fields: [phoneChangedById], references: [id], onDelete: SetNull)
+  tickets          Ticket[]
+  importRows       ImportRow[]
+  incidents        CheckinIncident[]
+  orders           Order[]
+  whatsappContacts WhatsappContact[]
+  contactChanges   CustomerContactChange[]
+  partnerOf        OrderPartner[]
+
+  @@index([nameSearch(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_name_search_trgm_idx")
+  @@index([companySearch(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_company_search_trgm_idx")
+  @@index([email], map: "customers_email_idx")
+  @@index([needsReview])
+  @@map("customers")
+}
+
+// ── Equipe ──────────────────────────────────────────────────────────────────
+
+/// Login por CPF, WhatsApp ou e-mail (o e-mail mantém o admin do bootstrap e a equipe antiga entrando).
+/// SQL: CHECK cardinality(roles) >= 1 · CHECK (cpf OR whatsapp OR email não nulo)
+///      CHECK formato cpf (11 dígitos) e whatsapp (55 + DDD + número: 12 ou 13 dígitos)
+///      CHECK (status <> 'ACTIVE' OR password_hash IS NOT NULL) · CHECK leader_id <> id
+///      CHECK (status = 'BLOCKED') = (blocked_at IS NOT NULL) · CHECK (status = 'DEACTIVATED') = (deactivated_at IS NOT NULL)
+model User {
+  id                         String     @id @default(uuid(7)) @db.Uuid
+  roles                      Role[]
+  status                     UserStatus @default(INVITED)
+  /// Nome completo.
+  name                       String     @db.VarChar(160)
+  /// Nome de exibição: tag do pedido, ranking e telão (ex.: "Mariana C.").
+  displayName                String     @map("display_name") @db.VarChar(40)
+  cpf                        String?    @unique @db.VarChar(11)
+  /// Só dígitos, com DDI 55 (ex.: 5561998123344).
+  whatsapp                   String?    @unique @db.VarChar(13)
+  email                      String?    @unique @db.Citext
+  photoFileId                String?    @unique @map("photo_file_id") @db.Uuid
+  teamName                   String?    @map("team_name") @db.VarChar(80)
+  leaderId                   String?    @map("leader_id") @db.Uuid
+  /// Argon2id. Nulo enquanto o convite não for aceito.
+  passwordHash               String?    @map("password_hash")
+  /// Senha inicial vinda de variável (admin do bootstrap) ou senha temporária antiga: só a troca de senha é liberada.
+  mustChangePassword         Boolean    @default(false) @map("must_change_password")
+  temporaryPasswordExpiresAt DateTime?  @map("temporary_password_expires_at") @db.Timestamptz(6)
+  passwordChangedAt          DateTime?  @map("password_changed_at") @db.Timestamptz(6)
+  /// Preferências de aviso (tela Avisos).
+  notifyEachSale             Boolean    @default(true) @map("notify_each_sale")
+  notifyMilestone            Boolean    @default(true) @map("notify_milestone")
+  blockedAt                  DateTime?  @map("blocked_at") @db.Timestamptz(6)
+  deactivatedAt              DateTime?  @map("deactivated_at") @db.Timestamptz(6)
+  lastLoginAt                DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdById                String?    @map("created_by_id") @db.Uuid
+  createdAt                  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  photo        StoredFile? @relation("UserPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
+  leader       User?       @relation("UserLeader", fields: [leaderId], references: [id], onDelete: SetNull)
+  teamMembers  User[]      @relation("UserLeader")
+  createdBy    User?       @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers User[]      @relation("UserCreatedBy")
+
+  sessions                  Session[]
+  invites                   StaffInvite[]           @relation("InviteUser")
+  accessMessages            StaffAccessMessage[]    @relation("AccessMessageUser")
+  requestedAccessMessages   StaffAccessMessage[]    @relation("AccessMessageRequestedBy")
+  whatsappConnections       WhatsappConnection[]
+  createdInvites            StaffInvite[]           @relation("InviteCreatedBy")
+  accessDays                StaffAccessDay[]
+  validations               TicketValidation[]
+  imports                   Import[]
+  revokedTickets            Ticket[]                @relation("TicketRevokedBy")
+  uploadedFiles             StoredFile[]            @relation("FileUploadedBy")
+  incidents                 CheckinIncident[]
+  customerPhoneChanges      Customer[]              @relation("CustomerPhoneChangedBy")
+  soldOrders                Order[]                 @relation("OrderSeller")
+  createdOrders             Order[]                 @relation("OrderCreatedBy")
+  discountApprovedOrders    Order[]                 @relation("OrderDiscountApprovedBy")
+  registeredPayments        Payment[]               @relation("PaymentRegisteredBy")
+  reconciledPayments        Payment[]               @relation("PaymentReconciledBy")
+  discountRequests          DiscountRequest[]       @relation("DiscountRequestedBy")
+  discountDecisions         DiscountRequest[]       @relation("DiscountDecidedBy")
+  paymentApprovalsRequested PaymentApproval[]       @relation("PaymentApprovalRequestedBy")
+  paymentApprovalsDecided   PaymentApproval[]       @relation("PaymentApprovalDecidedBy")
+  cancellationRequests      CancellationRequest[]   @relation("CancellationRequestedBy")
+  cancellationDecisions     CancellationRequest[]   @relation("CancellationDecidedBy")
+  updatedTemplates          MessageTemplate[]
+  whatsappContacts          WhatsappContact[]
+  authoredNotices           Notice[]
+  noticeReads               NoticeRead[]
+  pushSubscriptions         PushSubscription[]
+  assistantMessages         AssistantMessage[]
+  updatedKnowledge          AssistantKnowledge[]
+  badgeLabelPrints          BadgeLabelPrint[]
+  printStations             PrintStation[]
+  labelPrintJobs            BadgeLabelPrintJob[]
+  contactChanges            CustomerContactChange[]
+
+  @@index([status])
+  @@index([leaderId])
+  @@map("users")
+}
+
+/// Convite de uso único (48 h) enviado pelo admin por link wa.me. Guarda só o hash do token.
+/// SQL: único parcial (user_id) WHERE used_at IS NULL AND revoked_at IS NULL — um convite aberto por pessoa
+///      CHECK expires_at > created_at
+model StaffInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// SHA-256 (hex) do token entregue no link.
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt      DateTime? @map("used_at") @db.Timestamptz(6)
+  /// Preenchido quando um novo convite substitui este (reenviar convite) ou a pessoa é bloqueada/desativada.
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user           User                 @relation("InviteUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy      User?                @relation("InviteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  accessMessages StaffAccessMessage[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("staff_invites")
+}
+
+/// Conexão com a uazapi (singleton: id fixo 'default'). O token fica cifrado (AES-256-GCM); só os 4 últimos caracteres são claros.
+model WhatsappConnection {
+  id              String   @id @default("default")
+  baseUrl         String   @map("base_url")
+  tokenCiphertext String   @map("token_ciphertext")
+  tokenHint       String   @map("token_hint") @db.VarChar(8)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("whatsapp_connections")
+}
+
+/// Fila de envios do acesso (convite) da equipe pelo WhatsApp. Worker no processo da API.
+model StaffAccessMessage {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  requestedById String?             @map("requested_by_id") @db.Uuid
+  inviteId      String?             @map("invite_id") @db.Uuid
+  status        AccessMessageStatus @default(QUEUED)
+  error         String?             @db.VarChar(300)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt     DateTime?           @map("started_at") @db.Timestamptz(6)
+  finishedAt    DateTime?           @map("finished_at") @db.Timestamptz(6)
+
+  user        User         @relation("AccessMessageUser", fields: [userId], references: [id], onDelete: Cascade)
+  requestedBy User?        @relation("AccessMessageRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  invite      StaffInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("staff_access_messages")
+}
+
+/// Registro de acesso por pessoa e dia (fuso do evento) — base do fechamento de diárias.
+model StaffAccessDay {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  day         DateTime @db.Date
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime @map("last_seen_at") @db.Timestamptz(6)
+  /// Descrição amigável do aparelho no primeiro acesso do dia.
+  device      String?  @db.VarChar(120)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([day])
+  @@map("staff_access_days")
+}
+
+// ── Arquivos (fotos da equipe e comprovantes) ───────────────────────────────
+
+/// Conteúdo guardado no próprio PostgreSQL (bytea), servido só por rota autenticada com checagem de permissão.
+/// NUNCA selecione `content` em listagens (use select explícito).
+/// SQL: CHECK size_bytes entre 1 e 5 MiB e = octet_length(content) · CHECK mime_type IN (jpeg, png, webp, pdf)
+///      CHECK (purpose <> 'USER_PHOTO' OR mime_type <> 'application/pdf')
+model StoredFile {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  purpose      FilePurpose
+  mimeType     String      @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int         @map("size_bytes")
+  /// SHA-256 (hex) do conteúdo — detecta comprovante repetido.
+  sha256       String      @db.Char(64)
+  content      Bytes
+  uploadedById String      @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  uploadedBy         User                 @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  userPhoto          User?                @relation("UserPhoto")
+  payment            Payment?             @relation("PaymentReceipt")
+  cancellationRefund CancellationRequest? @relation("RefundReceipt")
+  productLogos       Product[]            @relation("ProductLogo")
+  productLightLogos  Product[]            @relation("ProductLogoLight")
+
+  @@index([sha256])
+  @@index([uploadedById, createdAt])
+  @@map("stored_files")
+}
+
+// ── Ingressos ───────────────────────────────────────────────────────────────
+
+/// Tipos de ingresso (VIP, Gold, Silver...). A cor do selo vem de ticketTierFromCategory (packages/shared).
+model TicketCategory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  /// name normalizado com normalizeKey.
+  nameKey   String   @map("name_key") @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  tickets Ticket[]
+
+  @@unique([eventId, nameKey])
+  @@map("ticket_categories")
+}
+
+/// Participação de uma pessoa no evento. O QR do crachá é o código do ingresso da Eduzz (external_ticket_id).
+/// SQL: CHECK ((status = 'VALIDATED') = (validated_at IS NOT NULL))
+///      CHECK de consistência do QR nativo (token_nonce, token_hash, short_code_hash, digital_issued_at: todos ou nenhum)
+///      único parcial (event_id, external_ticket_id) WHERE external_ticket_id IS NOT NULL   ← chave de reconciliação
+///      CHECK ((status = 'REVOKED') = (revoked_at IS NOT NULL)) · trigger tickets_validated_terminal (VALIDATED é terminal)
+///      único parcial (event_id, customer_id, COALESCE(external_order_id, '')) WHERE external_ticket_id IS NULL
+model Ticket {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  eventId          String       @map("event_id") @db.Uuid
+  customerId       String       @map("customer_id") @db.Uuid
+  categoryId       String?      @map("category_id") @db.Uuid
+  status           TicketStatus @default(PENDING)
+  source           TicketSource
+  origin           TicketOrigin @default(SALE)
+  externalOrderId  String?      @map("external_order_id") @db.VarChar(120)
+  externalTicketId String?      @map("external_ticket_id") @db.VarChar(200)
+  externalQrId     String?      @map("external_qr_id") @db.VarChar(64)
+  holderName       String?      @map("holder_name") @db.VarChar(200)
+  holderNameSearch String?      @map("holder_name_search") @db.VarChar(200)
+  holderEmail      String?      @map("holder_email") @db.VarChar(254)
+  area             String?      @db.VarChar(40)
+  importId         String?      @map("import_id") @db.Uuid
+  /// 16 bytes aleatórios — insumo da derivação HMAC do QR nativo (CRD1:, mantido).
+  tokenNonce       Bytes?       @map("token_nonce")
+  /// SHA-256 (hex) do token do QR nativo.
+  tokenHash        String?      @unique @map("token_hash") @db.Char(64)
+  /// HMAC (hex) do código curto digitável.
+  shortCodeHash    String?      @unique @map("short_code_hash") @db.Char(64)
+  tokenVersion     Int          @default(0) @map("token_version")
+  digitalIssuedAt  DateTime?    @map("digital_issued_at") @db.Timestamptz(6)
+  /// Primeiro check-in (qualquer dia).
+  validatedAt      DateTime?    @map("validated_at") @db.Timestamptz(6)
+  revokedAt        DateTime?    @map("revoked_at") @db.Timestamptz(6)
+  revokedReason    String?      @map("revoked_reason") @db.VarChar(300)
+  revokedById      String?      @map("revoked_by_id") @db.Uuid
+  revokedImportId  String?      @map("revoked_import_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  revokedBy      User?                @relation("TicketRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedImport  Import?              @relation("TicketRevokedImport", fields: [revokedImportId], references: [id], onDelete: SetNull)
+  event          Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  customer       Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category       TicketCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  import         Import?              @relation("TicketImport", fields: [importId], references: [id], onDelete: SetNull)
+  validations    TicketValidation[]
+  importRows     ImportRow[]
+  incidents      CheckinIncident[]
+  orders         Order[]
+  labelPrints    BadgeLabelPrint[]
+  labelPrintJobs BadgeLabelPrintJob[]
+
+  @@index([eventId, status])
+  @@index([customerId])
+  @@index([eventId, categoryId])
+  @@index([eventId, validatedAt])
+  @@index([eventId, externalOrderId])
+  @@map("tickets")
+}
+
+/// Tentativas de check-in que chegaram a um ingresso. Tabela APPEND-ONLY.
+/// "Ativo no dia" = existe linha APPROVED para (ingresso, event_day).
+/// SQL: único parcial (ticket_id, event_day) WHERE outcome = 'APPROVED'   ← um check-in aprovado por ingresso POR DIA
+///      único parcial (validated_by_id, request_id) WHERE request_id IS NOT NULL   ← idempotência
+///      índice parcial (created_at DESC) WHERE outcome = 'APPROVED'
+///      índice parcial (event_id, event_day, created_at) WHERE outcome = 'APPROVED'  ← ativos do dia
+///      trigger BEFORE UPDATE OR DELETE que rejeita alterações (DELETE só com app.retention_purge = 'on')
+model TicketValidation {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  ticketId      String            @map("ticket_id") @db.Uuid
+  eventId       String            @map("event_id") @db.Uuid
+  /// Dia do evento (data no fuso do evento) a que a tentativa se refere.
+  eventDay      DateTime          @map("event_day") @db.Date
+  validatedById String            @map("validated_by_id") @db.Uuid
+  outcome       ValidationOutcome
+  method        ValidationMethod
+  /// Chave de idempotência gerada pelo aparelho a cada leitura.
+  requestId     String?           @map("request_id") @db.Uuid
+  /// Ponto de entrada informado pelo aparelho (ex.: "Portão A").
+  entryPoint    String?           @map("entry_point") @db.VarChar(60)
+  /// Descrição amigável do aparelho (derivada do user-agent ou informada).
+  device        String?           @db.VarChar(120)
+  ip            String?           @db.Inet
+  userAgent     String?           @map("user_agent") @db.VarChar(512)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ticket         Ticket               @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  event          Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  validatedBy    User                 @relation(fields: [validatedById], references: [id], onDelete: Restrict)
+  labelPrints    BadgeLabelPrint[]
+  labelPrintJobs BadgeLabelPrintJob[]
+
+  @@index([ticketId, createdAt])
+  @@index([eventId, createdAt])
+  @@index([validatedById, createdAt(sort: Desc)])
+  @@map("ticket_validations")
+}
+
+/// Etiqueta do crachá (Brother QL-800, 62 x 29 mm): uma linha por impressão registrada (check-in, reimpressão
+/// ou lote). Contrato em packages/shared/src/contracts/badge-labels.ts. ticket_validations é append-only, por
+/// isso o registro fica aqui e não numa coluna do check-in.
+model BadgeLabelPrint {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  ticketId        String              @map("ticket_id") @db.Uuid
+  eventId         String              @map("event_id") @db.Uuid
+  /// Check-in que disparou a impressão (kind CHECKIN; opcional na reimpressão).
+  validationId    String?             @map("validation_id") @db.Uuid
+  kind            BadgeLabelPrintKind
+  printedById     String              @map("printed_by_id") @db.Uuid
+  /// Idempotência por (printed_by_id, client_request_id): várias linhas (um lote) podem dividir o mesmo id.
+  clientRequestId String              @map("client_request_id") @db.Uuid
+  printedAt       DateTime            @default(now()) @map("printed_at") @db.Timestamptz(6)
+
+  ticket     Ticket            @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  event      Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  validation TicketValidation? @relation(fields: [validationId], references: [id], onDelete: SetNull)
+  printedBy  User              @relation(fields: [printedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, printedAt])
+  @@index([eventId, printedAt])
+  @@index([printedById, clientRequestId])
+  @@map("badge_label_prints")
+}
+
+/// Computador do portão com a QL-800 que recebe etiquetas de outros aparelhos (impressão remota, ajuste do PO
+/// em 18/11). O id é gerado no aparelho; o nome é o ponto de entrada (ex.: "Portão A"). Online = visto há pouco.
+model PrintStation {
+  id         String   @id @db.Uuid
+  name       String   @db.VarChar(60)
+  /// Impressora deste Chrome quando o computador tem várias (estações com o mesmo nome formam um grupo).
+  printer    String?  @db.VarChar(60)
+  printers   String[] @default([])
+  /// Quem está logado no computador agora (só o dono atual pega trabalhos).
+  userId     String   @map("user_id") @db.Uuid
+  lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetJobs  BadgeLabelPrintJob[] @relation("PrintJobTarget")
+  claimedJobs BadgeLabelPrintJob[] @relation("PrintJobClaimer")
+
+  @@index([lastSeenAt])
+  @@map("print_stations")
+}
+
+enum PrintJobStatus {
+  PENDING
+  PRINTING
+  PRINTED
+  FAILED
+  EXPIRED
+}
+
+/// Trabalho de impressão remota: um aparelho pede, um computador de impressão pega (PENDING → PRINTING) e
+/// informa o resultado (PRINTED registra badge_label_prints em nome de quem pediu; FAILED guarda o motivo).
+model BadgeLabelPrintJob {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  eventId          String              @map("event_id") @db.Uuid
+  ticketId         String              @map("ticket_id") @db.Uuid
+  kind             BadgeLabelPrintKind
+  status           PrintJobStatus      @default(PENDING)
+  /// Computador escolhido; null = o primeiro computador online que pegar.
+  stationId        String?             @map("station_id") @db.Uuid
+  /// Computador que pegou o trabalho.
+  claimedStationId String?             @map("claimed_station_id") @db.Uuid
+  validationId     String?             @map("validation_id") @db.Uuid
+  requestedById    String              @map("requested_by_id") @db.Uuid
+  clientRequestId  String              @map("client_request_id") @db.Uuid
+  error            String?             @db.VarChar(200)
+  printerName      String?             @map("printer_name") @db.VarChar(60)
+  requestedPrinter String?             @map("requested_printer") @db.VarChar(60)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  claimedAt        DateTime?           @map("claimed_at") @db.Timestamptz(6)
+  finishedAt       DateTime?           @map("finished_at") @db.Timestamptz(6)
+
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticket         Ticket            @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  station        PrintStation?     @relation("PrintJobTarget", fields: [stationId], references: [id], onDelete: SetNull)
+  claimedStation PrintStation?     @relation("PrintJobClaimer", fields: [claimedStationId], references: [id], onDelete: SetNull)
+  validation     TicketValidation? @relation(fields: [validationId], references: [id], onDelete: SetNull)
+  requestedBy    User              @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@unique([requestedById, clientRequestId])
+  @@index([status, createdAt])
+  @@index([ticketId, createdAt])
+  @@map("badge_label_print_jobs")
+}
+
+enum BadgeLabelPrintKind {
+  CHECKIN
+  REPRINT
+  BATCH
+}
+
+/// Ocorrências do credenciamento (QR inválido, já usado no dia, fora da base, cadastro corrigido). APPEND-ONLY.
+/// Nunca guarda o conteúdo do QR: só o hash (payload_hash).
+/// SQL: trigger append-only (mesmo de ticket_validations)
+model CheckinIncident {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  eventId      String              @map("event_id") @db.Uuid
+  eventDay     DateTime            @map("event_day") @db.Date
+  kind         CheckinIncidentKind
+  ticketId     String?             @map("ticket_id") @db.Uuid
+  customerId   String?             @map("customer_id") @db.Uuid
+  reportedById String              @map("reported_by_id") @db.Uuid
+  /// HMAC/SHA-256 do conteúdo lido (QR inválido) — permite contar repetições sem guardar o código.
+  payloadHash  String?             @map("payload_hash") @db.Char(64)
+  /// Nome informado (pessoa fora da base).
+  personName   String?             @map("person_name") @db.VarChar(160)
+  note         String?             @db.VarChar(300)
+  entryPoint   String?             @map("entry_point") @db.VarChar(60)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticket     Ticket?   @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  reportedBy User      @relation(fields: [reportedById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, eventDay, kind])
+  @@map("checkin_incidents")
+}
+
+// ── Importações ─────────────────────────────────────────────────────────────
+
+model Import {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  eventId          String         @map("event_id") @db.Uuid
+  uploadedById     String         @map("uploaded_by_id") @db.Uuid
+  fileName         String         @map("file_name") @db.VarChar(255)
+  fileType         ImportFileType @map("file_type")
+  fileSizeBytes    Int            @map("file_size_bytes")
+  /// SHA-256 (hex) do arquivo enviado — detecta reenvio. O arquivo em si não é guardado.
+  fileSha256       String         @map("file_sha256") @db.Char(64)
+  sheetName        String?        @map("sheet_name") @db.VarChar(120)
+  /// string[] — abas disponíveis no XLSX.
+  sheetNames       Json           @default("[]") @map("sheet_names") @db.JsonB
+  source           TicketSource   @default(SPREADSHEET)
+  mode             ImportMode     @default(TICKETS)
+  status           ImportStatus   @default(UPLOADED)
+  /// ImportColumn[] (packages/shared) — perfil de cada coluna do arquivo.
+  columns          Json           @default("[]") @db.JsonB
+  /// Record<ImportTargetField, number | null>.
+  suggestedMapping Json           @default("{}") @map("suggested_mapping") @db.JsonB
+  /// ImportMapping — definido no passo de mapeamento.
+  mapping          Json?          @db.JsonB
+  /// ImportOptions.
+  options          Json?          @db.JsonB
+  totalRows        Int            @default(0) @map("total_rows")
+  /// ImportAnalysisSummary — resultado da simulação.
+  analysis         Json?          @db.JsonB
+  /// ImportResultSummary — resultado do processamento.
+  result           Json?          @db.JsonB
+  processedRows    Int            @default(0) @map("processed_rows")
+  rowsToProcess    Int            @default(0) @map("rows_to_process")
+  errorMessage     String?        @map("error_message") @db.VarChar(500)
+  /// Atualizado a cada lote; importação PROCESSING sem batimento recente foi interrompida.
+  heartbeatAt      DateTime?      @map("heartbeat_at") @db.Timestamptz(6)
+  startedAt        DateTime?      @map("started_at") @db.Timestamptz(6)
+  finishedAt       DateTime?      @map("finished_at") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  uploadedBy     User          @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  rows           ImportRow[]
+  errors         ImportError[]
+  tickets        Ticket[]      @relation("TicketImport")
+  revokedTickets Ticket[]      @relation("TicketRevokedImport")
+
+  @@index([eventId, createdAt(sort: Desc)])
+  @@index([fileSha256])
+  @@map("imports")
+}
+
+/// Área de preparo (linha original + dados normalizados) e resultado por linha.
+model ImportRow {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  importId   String             @map("import_id") @db.Uuid
+  /// Número da linha na planilha (o cabeçalho é a linha 1).
+  rowNumber  Int                @map("row_number")
+  /// string[] — valores originais na ordem das colunas.
+  raw        Json               @db.JsonB
+  /// Campos normalizados (documento completo incluso; a API mascara ao responder).
+  data       Json?              @db.JsonB
+  analysis   ImportRowAnalysis?
+  result     ImportRowResult?
+  customerId String?            @map("customer_id") @db.Uuid
+  ticketId   String?            @map("ticket_id") @db.Uuid
+
+  import   Import        @relation(fields: [importId], references: [id], onDelete: Cascade)
+  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  ticket   Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  errors   ImportError[]
+
+  @@unique([importId, rowNumber])
+  @@index([importId, analysis])
+  @@index([importId, result])
+  @@map("import_rows")
+}
+
+/// Ocorrências (erros e avisos) por linha — o relatório da importação.
+model ImportError {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  importId    String        @map("import_id") @db.Uuid
+  importRowId String        @map("import_row_id") @db.Uuid
+  rowNumber   Int           @map("row_number")
+  /// ImportTargetField ou nulo.
+  field       String?       @db.VarChar(40)
+  /// ImportIssueCode.
+  code        String        @db.VarChar(40)
+  severity    IssueSeverity
+  message     String        @db.VarChar(500)
+
+  import Import    @relation(fields: [importId], references: [id], onDelete: Cascade)
+  row    ImportRow @relation(fields: [importRowId], references: [id], onDelete: Cascade)
+
+  @@index([importId, severity, rowNumber])
+  @@index([importRowId])
+  @@map("import_errors")
+}
+
+// ── Cardápio e cronograma ───────────────────────────────────────────────────
+
+/// Cardápio ("carta magna"): o vendedor nunca digita preço.
+/// SQL: CHECK cash_price_cents > 0 · CHECK installment/list prices > 0 quando informados
+///      CHECK seats >= 0 · CHECK max_installments entre 1 e 36
+model Product {
+  id                        String    @id @default(uuid(7)) @db.Uuid
+  eventId                   String    @map("event_id") @db.Uuid
+  name                      String    @db.VarChar(80)
+  /// Chave do logo oficial embarcado na PWA (ex.: "vanguard", "iron"); nulo = só o nome.
+  logoKey                   String?   @map("logo_key") @db.VarChar(40)
+  /// Logo enviado por upload (StoredFile PRODUCT_LOGO); tem prioridade sobre logoKey.
+  logoFileId                String?   @map("logo_file_id") @db.Uuid
+  /// Logo do tema claro (opcional; sem ele a PWA gera a versão clara a partir do logo escuro).
+  logoLightFileId           String?   @map("logo_light_file_id") @db.Uuid
+  description               String?   @db.VarChar(500)
+  cashPriceCents            Int       @map("cash_price_cents")
+  installmentPriceCents     Int?      @map("installment_price_cents")
+  maxInstallments           Int?      @map("max_installments")
+  /// Preço de tabela (riscado na tela), opcional.
+  listCashPriceCents        Int?      @map("list_cash_price_cents")
+  listInstallmentPriceCents Int?      @map("list_installment_price_cents")
+  /// "O que entrega" — lista real do contrato.
+  deliverables              String[]  @default([])
+  /// Vagas totais no evento (nulo = sem limite exibido).
+  seats                     Int?
+  /// Fim da condição (variável {validade}).
+  validUntil                DateTime? @map("valid_until") @db.Timestamptz(6)
+  isActive                  Boolean   @default(true) @map("is_active")
+  secondSeatEnabled         Boolean   @default(false) @map("second_seat_enabled")
+  sortOrder                 Int       @default(0) @map("sort_order")
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event           Event       @relation("EventProducts", fields: [eventId], references: [id], onDelete: Restrict)
+  goalReferenceOf Event[]     @relation("EventGoalReferenceProduct")
+  orderItems      OrderItem[]
+  logoFile        StoredFile? @relation("ProductLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  logoLightFile   StoredFile? @relation("ProductLogoLight", fields: [logoLightFileId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, name])
+  @@index([logoFileId])
+  @@index([logoLightFileId])
+  @@index([eventId, isActive, sortOrder])
+  @@map("products")
+}
+
+/// SQL: CHECK start_time/end_time no formato HH:MM
+model ScheduleItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  eventId     String   @map("event_id") @db.Uuid
+  day         DateTime @db.Date
+  /// "HH:MM" no fuso do evento.
+  startTime   String   @map("start_time") @db.VarChar(5)
+  endTime     String?  @map("end_time") @db.VarChar(5)
+  title       String   @db.VarChar(160)
+  speaker     String?  @db.VarChar(160)
+  location    String?  @db.VarChar(160)
+  isHighlight Boolean  @default(false) @map("is_highlight")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([eventId, day, startTime])
+  @@map("schedule_items")
+}
+
+// ── Pedidos, pagamentos, aprovações ─────────────────────────────────────────
+
+/// Pedido. Tag = seller_id, aplicada ao FECHAR. seller_id nulo depois de fechado = venda sem credenciamento.
+/// Bloqueio de segundo vendedor: no fechamento, dentro de transação com pg_advisory_xact_lock por cliente.
+/// SQL: CHECK subtotal/total/refunded coerentes (0 <= refunded <= total <= subtotal) · CHECK discount_bps 0..10000
+///      CHECK (discount_bps = 0 OR discount_approved_by_id IS NOT NULL)
+///      CHECK (status IN ('OPEN','CANCELED') OR closed_at IS NOT NULL)
+///      CHECK (status NOT IN ('PAID','CONTRACT_SIGNED') OR paid_at IS NOT NULL)
+///      CHECK (status <> 'CONTRACT_SIGNED' OR contract_signed_at IS NOT NULL)
+///      CHECK ((status = 'CANCELED') = (canceled_at IS NOT NULL))
+///      CHECK ((form_nonce IS NULL) = (form_token_hash IS NULL))
+model Order {
+  id                       String       @id @default(uuid(7)) @db.Uuid
+  /// Número sequencial exibido ("Pedido 4821").
+  number                   Int          @unique @default(autoincrement())
+  eventId                  String       @map("event_id") @db.Uuid
+  customerId               String       @map("customer_id") @db.Uuid
+  /// Participação usada (nula em venda sem credenciamento para quem não está na base).
+  ticketId                 String?      @map("ticket_id") @db.Uuid
+  channel                  OrderChannel
+  status                   OrderStatus  @default(OPEN)
+  /// Tag do vendedor (aplicada ao fechar; só o admin troca).
+  sellerId                 String?      @map("seller_id") @db.Uuid
+  createdById              String       @map("created_by_id") @db.Uuid
+  subtotalCents            Int          @map("subtotal_cents")
+  /// Desconto aprovado em pontos-base (500 = 5%).
+  discountBps              Int          @default(0) @map("discount_bps")
+  discountApprovedById     String?      @map("discount_approved_by_id") @db.Uuid
+  /// Valor total do contrato (é o que entra na meta quando pago).
+  totalCents               Int          @map("total_cents")
+  /// Estornos de cancelamentos parciais aprovados (descontam da meta).
+  refundedCents            Int          @default(0) @map("refunded_cents")
+  /// Insumo da derivação HMAC do token do formulário (o link é re-derivável; o banco guarda só o hash).
+  formNonce                Bytes?       @map("form_nonce")
+  formTokenHash            String?      @unique @map("form_token_hash") @db.Char(64)
+  createdAt                DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  closedAt                 DateTime?    @map("closed_at") @db.Timestamptz(6)
+  formFilledAt             DateTime?    @map("form_filled_at") @db.Timestamptz(6)
+  /// Validade do link do formulário (fechamento + 7 dias). Ver contracts/order-form.ts.
+  formExpiresAt            DateTime?    @map("form_expires_at") @db.Timestamptz(6)
+  /// Contrato com sócio (máx. 1): +30% (PARTNER_SURCHARGE_BPS) sobre o subtotal. total = (subtotal + acréscimo) − desconto.
+  includesPartner          Boolean      @default(false) @map("includes_partner")
+  partnerSurchargeCents    Int          @default(0) @map("partner_surcharge_cents")
+  includesSecondSeat       Boolean      @default(false) @map("includes_second_seat")
+  secondSeatSurchargeCents Int          @default(0) @map("second_seat_surcharge_cents")
+  /// Venda com ENTRADA e saldo parcelado (payments.ts): valor pago quando a entrada foi confirmada.
+  downPaymentCents         Int?         @map("down_payment_cents")
+  balanceInstallments      Int?         @map("balance_installments")
+  balanceNote              String?      @map("balance_note") @db.VarChar(200)
+  balancePlanConfirmedAt   DateTime?    @map("balance_plan_confirmed_at") @db.Timestamptz(6)
+  paidAt                   DateTime?    @map("paid_at") @db.Timestamptz(6)
+  contractSignedAt         DateTime?    @map("contract_signed_at") @db.Timestamptz(6)
+  canceledAt               DateTime?    @map("canceled_at") @db.Timestamptz(6)
+  cancelReason             String?      @map("cancel_reason") @db.VarChar(500)
+  updatedAt                DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event              Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  customer           Customer                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  ticket             Ticket?                 @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  seller             User?                   @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  createdBy          User                    @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  discountApprovedBy User?                   @relation("OrderDiscountApprovedBy", fields: [discountApprovedById], references: [id], onDelete: SetNull)
+  items              OrderItem[]
+  contractForm       OrderContractForm?
+  partner            OrderPartner?
+  contactChanges     CustomerContactChange[]
+  payments           Payment[]
+  discountRequests   DiscountRequest[]
+  cancellations      CancellationRequest[]
+  paymentApprovals   PaymentApproval[]
+  whatsappContacts   WhatsappContact[]
+
+  @@index([eventId, status])
+  @@index([customerId])
+  @@index([sellerId, status])
+  @@index([eventId, paidAt])
+  @@index([eventId, closedAt])
+  @@map("orders")
+}
+
+/// Um item = uma unidade do produto, com o preço do cardápio no momento.
+/// SQL: CHECK unit_price_cents > 0
+model OrderItem {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  orderId        String           @map("order_id") @db.Uuid
+  productId      String           @map("product_id") @db.Uuid
+  condition      PaymentCondition
+  unitPriceCents Int              @map("unit_price_cents")
+  negotiated     Boolean          @default(false)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// Respostas do formulário público de fechamento (F9). Reenvio substitui as respostas (updated_at).
+model OrderContractForm {
+  orderId     String   @id @map("order_id") @db.Uuid
+  /// ContractFormAnswers (packages/shared).
+  answers     Json     @db.JsonB
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ip          String?  @db.Inet
+  userAgent   String?  @map("user_agent") @db.VarChar(512)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_contract_forms")
+}
+
+/// Pagamento com comprovante OBRIGATÓRIO (receipt_file_id NOT NULL). Idempotente por (registered_by_id, client_request_id)
+/// — a fila offline reenvia com o mesmo client_request_id.
+/// SQL: CHECK amount_cents > 0 · CHECK installments entre 1 e 36
+///      CHECK ((reconciliation = 'REGISTERED') = (reconciled_at IS NULL))
+model Payment {
+  id                   String               @id @default(uuid(7)) @db.Uuid
+  orderId              String               @map("order_id") @db.Uuid
+  method               PaymentMethod
+  amountCents          Int                  @map("amount_cents")
+  installments         Int                  @default(1)
+  acquirer             String?              @db.VarChar(60)
+  transactionId        String?              @map("transaction_id") @db.VarChar(120)
+  payerName            String?              @map("payer_name") @db.VarChar(160)
+  /// CPF/CNPJ do pagador normalizado; sai sempre mascarado.
+  payerDocument        String?              @map("payer_document") @db.VarChar(14)
+  receiptFileId        String               @unique @map("receipt_file_id") @db.Uuid
+  registeredById       String               @map("registered_by_id") @db.Uuid
+  clientRequestId      String               @map("client_request_id") @db.Uuid
+  /// Registrado apesar do alerta de duplicidade (confirmDuplicate=true).
+  duplicateConfirmed   Boolean              @default(false) @map("duplicate_confirmed")
+  reconciliation       ReconciliationStatus @default(REGISTERED)
+  reconciledById       String?              @map("reconciled_by_id") @db.Uuid
+  reconciledAt         DateTime?            @map("reconciled_at") @db.Timestamptz(6)
+  reconciliationNote   String?              @map("reconciliation_note") @db.VarChar(300)
+  /// Recusado na aprovação do pagamento: não abate o saldo nem conta como pago.
+  rejectedAt           DateTime?            @map("rejected_at") @db.Timestamptz(6)
+  rejectedInApprovalId String?              @map("rejected_in_approval_id") @db.Uuid
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order              Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  receiptFile        StoredFile       @relation("PaymentReceipt", fields: [receiptFileId], references: [id], onDelete: Restrict)
+  registeredBy       User             @relation("PaymentRegisteredBy", fields: [registeredById], references: [id], onDelete: Restrict)
+  reconciledBy       User?            @relation("PaymentReconciledBy", fields: [reconciledById], references: [id], onDelete: SetNull)
+  rejectedInApproval PaymentApproval? @relation("PaymentRejectedIn", fields: [rejectedInApprovalId], references: [id], onDelete: SetNull)
+
+  @@unique([registeredById, clientRequestId])
+  @@index([orderId])
+  @@index([transactionId])
+  @@index([createdAt])
+  @@index([reconciliation])
+  @@map("payments")
+}
+
+/// Pedido de desconto (vendedor pede; líder ou admin decide).
+/// SQL: único parcial (order_id) WHERE status = 'PENDING' · CHECK percent_bps entre 1 e 10000
+///      CHECK ((status = 'PENDING') = (decided_at IS NULL))
+///      CHECK (status NOT IN ('APPROVED','REJECTED') OR decided_by_id IS DISTINCT FROM requested_by_id)
+/// Aprovação do pagamento (contracts/approvals.ts, kind PAYMENT): nasce quando os pagamentos quitam o saldo.
+/// Uma PENDENTE por pedido (índice parcial na migration).
+model PaymentApproval {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  orderId       String         @map("order_id") @db.Uuid
+  /// Quem registrou o pagamento que quitou o saldo.
+  requestedById String         @map("requested_by_id") @db.Uuid
+  amountCents   Int            @map("amount_cents")
+  status        ApprovalStatus @default(PENDING)
+  decidedById   String?        @map("decided_by_id") @db.Uuid
+  decidedAt     DateTime?      @map("decided_at") @db.Timestamptz(6)
+  decisionNote  String?        @map("decision_note") @db.VarChar(300)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestedBy      User      @relation("PaymentApprovalRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy        User?     @relation("PaymentApprovalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  rejectedPayments Payment[] @relation("PaymentRejectedIn")
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("payment_approvals")
+}
+
+model DiscountRequest {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  orderId       String         @map("order_id") @db.Uuid
+  requestedById String         @map("requested_by_id") @db.Uuid
+  percentBps    Int            @map("percent_bps")
+  reason        String         @db.VarChar(300)
+  status        ApprovalStatus @default(PENDING)
+  decidedById   String?        @map("decided_by_id") @db.Uuid
+  decidedAt     DateTime?      @map("decided_at") @db.Timestamptz(6)
+  decisionNote  String?        @map("decision_note") @db.VarChar(300)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestedBy User  @relation("DiscountRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy   User? @relation("DiscountDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("discount_requests")
+}
+
+/// Cancelamento (total, parcial ou troca) com aprovação. Nada é apagado: o pedido vira CANCELED (total/troca)
+/// ou acumula refunded_cents (parcial).
+/// SQL: único parcial (order_id) WHERE status = 'PENDING' · CHECK refund_cents >= 0
+///      CHECK (kind <> 'PARTIAL' OR refund_cents > 0) · CHECK ((status = 'PENDING') = (decided_at IS NULL))
+///      CHECK (status NOT IN ('APPROVED','REJECTED') OR decided_by_id IS DISTINCT FROM requested_by_id)
+model CancellationRequest {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  orderId             String           @map("order_id") @db.Uuid
+  kind                CancellationKind
+  reason              String           @db.VarChar(500)
+  /// Valor a estornar (obrigatório no parcial).
+  refundCents         Int?             @map("refund_cents")
+  requestedById       String           @map("requested_by_id") @db.Uuid
+  status              ApprovalStatus   @default(PENDING)
+  decidedById         String?          @map("decided_by_id") @db.Uuid
+  decidedAt           DateTime?        @map("decided_at") @db.Timestamptz(6)
+  decisionNote        String?          @map("decision_note") @db.VarChar(300)
+  /// Cancelamento direto (ADMIN ou LEADER que gere o pedido): nasce aprovado por quem pediu.
+  direct              Boolean          @default(false)
+  /// Comprovante do estorno (anexado depois da aprovação).
+  refundReceiptFileId String?          @unique @map("refund_receipt_file_id") @db.Uuid
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order         Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  requestedBy   User        @relation("CancellationRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy     User?       @relation("CancellationDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  refundReceipt StoredFile? @relation("RefundReceipt", fields: [refundReceiptFileId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("cancellation_requests")
+}
+
+// ── Meta ────────────────────────────────────────────────────────────────────
+
+/// Marcos da meta (valor + prêmio editáveis pelo admin; dados reais entram por carga, nunca pelo repositório).
+/// reached_at = quando o pago cruzou o marco pela primeira vez (não é desfeito por cancelamento posterior).
+/// SQL: CHECK amount_cents > 0
+model GoalMilestone {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  eventId          String    @map("event_id") @db.Uuid
+  amountCents      Int       @map("amount_cents")
+  prize            String    @db.VarChar(200)
+  sortOrder        Int       @default(0) @map("sort_order")
+  reachedAt        DateTime? @map("reached_at") @db.Timestamptz(6)
+  /// Valor pago apurado no momento em que o marco foi atingido.
+  reachedPaidCents Int?      @map("reached_paid_cents")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, amountCents])
+  @@map("goal_milestones")
+}
+
+// ── Comunicação ─────────────────────────────────────────────────────────────
+
+/// Modelos de WhatsApp (doc 09). Variáveis entre chaves; modelos travados não podem ser editados no envio.
+model MessageTemplate {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  name        String              @unique @db.VarChar(80)
+  body        String              @db.VarChar(1000)
+  suggestion  TemplateSuggestion?
+  isLocked    Boolean             @default(false) @map("is_locked")
+  isActive    Boolean             @default(true) @map("is_active")
+  sortOrder   Int                 @default(0) @map("sort_order")
+  updatedById String?             @map("updated_by_id") @db.Uuid
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User?             @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  contacts  WhatsappContact[]
+
+  @@map("message_templates")
+}
+
+/// Registro de cada clique em "Abrir no WhatsApp".
+model WhatsappContact {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  templateId String?  @map("template_id") @db.Uuid
+  orderId    String?  @map("order_id") @db.Uuid
+  /// Número usado no link (só dígitos, com DDI).
+  phoneUsed  String   @map("phone_used") @db.VarChar(13)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  template MessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  order    Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+  @@index([userId, createdAt])
+  @@map("whatsapp_contacts")
+}
+
+/// Avisos automáticos e comunicados do admin. Destinatário: target_user_ids (se não vazio) OU, senão,
+/// quem tem algum perfil em audience_roles (vazio = toda a equipe).
+/// SQL: índice parcial (scheduled_for) WHERE sent_at IS NULL AND canceled_at IS NULL — agendados pendentes
+///      CHECK (sent_at IS NOT NULL OR scheduled_for IS NOT NULL OR canceled_at IS NOT NULL)
+model Notice {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  eventId       String?    @map("event_id") @db.Uuid
+  kind          NoticeKind
+  title         String?    @db.VarChar(120)
+  body          String     @db.VarChar(1000)
+  audienceRoles Role[]     @default([]) @map("audience_roles")
+  targetUserIds String[]   @default([]) @map("target_user_ids") @db.Uuid
+  authorId      String?    @map("author_id") @db.Uuid
+  scheduledFor  DateTime?  @map("scheduled_for") @db.Timestamptz(6)
+  /// Nulo enquanto agendado.
+  sentAt        DateTime?  @map("sent_at") @db.Timestamptz(6)
+  canceledAt    DateTime?  @map("canceled_at") @db.Timestamptz(6)
+  /// Dados de navegação (orderId, milestoneId...). Sem dados pessoais sensíveis.
+  metadata      Json       @default("{}") @db.JsonB
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event  Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  author User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  reads  NoticeRead[]
+
+  @@index([sentAt(sort: Desc)])
+  @@index([kind, sentAt(sort: Desc)])
+  @@map("notices")
+}
+
+model NoticeRead {
+  noticeId String   @map("notice_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  readAt   DateTime @default(now()) @map("read_at") @db.Timestamptz(6)
+
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, userId])
+  @@index([userId])
+  @@map("notice_reads")
+}
+
+/// Inscrições de Web Push (VAPID). Removidas quando o serviço de push responde 404/410.
+model PushSubscription {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  endpoint      String    @unique
+  p256dh        String    @db.VarChar(200)
+  auth          String    @db.VarChar(100)
+  userAgent     String?   @map("user_agent") @db.VarChar(512)
+  failureCount  Int       @default(0) @map("failure_count")
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ── Atena ───────────────────────────────────────────────────────────────────
+
+/// Base de conhecimento da Atena (texto editável pelo admin no app). NUNCA em arquivo versionado.
+model AssistantKnowledge {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  eventId     String   @unique @map("event_id") @db.Uuid
+  content     String
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("assistant_knowledge")
+}
+
+/// Histórico curto da conversa de cada pessoa com a Atena.
+model AssistantMessage {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  role         AssistantRole
+  content      String        @db.VarChar(8000)
+  inputTokens  Int?          @map("input_tokens")
+  outputTokens Int?          @map("output_tokens")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("assistant_messages")
+}
+
+// ── Sessões e limites ───────────────────────────────────────────────────────
+
+model Session {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  /// SHA-256 (hex) do token opaco entregue no cookie.
+  tokenHash     String    @unique @map("token_hash") @db.Char(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  /// Expira por inatividade (renovado a cada uso).
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  /// Limite absoluto.
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason String?   @map("revoked_reason") @db.VarChar(40)
+  ip            String?   @db.Inet
+  userAgent     String?   @map("user_agent") @db.VarChar(512)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Contadores de proteção contra força bruta (persistidos: valem entre réplicas e reinícios).
+model RateLimit {
+  key          String    @id @db.VarChar(200)
+  hits         Int       @default(0)
+  windowStart  DateTime  @map("window_start") @db.Timestamptz(6)
+  blockedUntil DateTime? @map("blocked_until") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([updatedAt])
+  @@map("rate_limits")
+}
+
+// ── Auditoria ───────────────────────────────────────────────────────────────
+
+/// Trilha de auditoria. Tabela APPEND-ONLY (mesmo trigger de ticket_validations).
+/// actor_user_id NÃO tem FK de propósito: o registro sobrevive à exclusão do usuário.
+model AuditLog {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  occurredAt  DateTime     @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  /// Uma das AUDIT_ACTIONS de packages/shared.
+  action      String       @db.VarChar(80)
+  outcome     AuditOutcome
+  actorUserId String?      @map("actor_user_id") @db.Uuid
+  /// Perfis do ator no momento (texto: preserva valores antigos como "CUSTOMER" do Credenciador).
+  actorRoles  String[]     @default([]) @map("actor_roles")
+  actorLabel  String?      @map("actor_label") @db.VarChar(200)
+  entityType  String?      @map("entity_type") @db.VarChar(40)
+  entityId    String?      @map("entity_id") @db.VarChar(80)
+  eventId     String?      @map("event_id") @db.Uuid
+  ip          String?      @db.Inet
+  userAgent   String?      @map("user_agent") @db.VarChar(512)
+  requestId   String?      @map("request_id") @db.VarChar(64)
+  /// Sem segredos, sem conteúdo de QR, sem documento completo.
+  metadata    Json         @default("{}") @db.JsonB
+
+  @@index([occurredAt(sort: Desc)])
+  @@index([action, occurredAt(sort: Desc)])
+  @@index([actorUserId, occurredAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+/// Sócio do contrato (formulário de fechamento): no máximo 1 por pedido; também assina o contrato.
+model OrderPartner {
+  orderId    String   @id @map("order_id") @db.Uuid
+  fullName   String   @map("full_name") @db.VarChar(160)
+  /// CPF normalizado (11 dígitos). Sai mascarado na API.
+  document   String   @db.VarChar(11)
+  jobTitle   String   @map("job_title") @db.VarChar(120)
+  email      String   @db.Citext
+  phone      String   @db.VarChar(20)
+  /// Participante do evento com o mesmo CPF, quando existe.
+  customerId String?  @map("customer_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@map("order_partners")
+}
+
+/// Histórico de e-mail e WhatsApp do participante (o valor anterior fica guardado quando muda).
+model CustomerContactChange {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  customerId    String              @map("customer_id") @db.Uuid
+  field         ContactField
+  previousValue String?             @map("previous_value") @db.VarChar(320)
+  newValue      String              @map("new_value") @db.VarChar(320)
+  source        ContactChangeSource
+  /// Pedido cujo formulário trouxe a mudança (origem FORM).
+  orderId       String?             @map("order_id") @db.Uuid
+  /// Quem mudou (origem STAFF); nulo quando foi o próprio cliente pelo formulário.
+  changedById   String?             @map("changed_by_id") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  changedBy User?    @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+  @@map("customer_contact_changes")
+}
+
+enum ContactField {
+  EMAIL
+  PHONE
+}
+
+enum ContactChangeSource {
+  FORM
+  STAFF
+}

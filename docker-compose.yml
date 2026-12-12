@@ -1,0 +1,121 @@
+# Credenciador — stack completa local: db (PostgreSQL 18) + api (NestJS) + web (Caddy/PWA).
+#
+#   docker compose up --build        (ou ./scripts/compose.sh up --build, em máquinas sem o plugin Compose)
+#   PWA:      http://127.0.0.1:8090
+#
+# Funciona SEM arquivo .env: os padrões abaixo são APENAS PARA DESENVOLVIMENTO LOCAL (senhas e segredos
+# públicos, dados de demonstração ligados). NUNCA use este arquivo em produção — veja docs/07-deploy.md.
+# Todas as portas do host ficam presas a 127.0.0.1 e têm padrão que não colide com o ambiente de dev (5173/3333/5433/8025).
+name: ${COMPOSE_PROJECT_NAME:-credenciador}
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:18.6-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: credenciador
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-credenciador_dev_apenas_desenvolvimento}
+      POSTGRES_DB: credenciador
+    volumes:
+      # PostgreSQL 18+: o ponto de montagem é /var/lib/postgresql (não mais .../data).
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # TCP (127.0.0.1): durante o initdb o servidor temporário só escuta no socket unix.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U credenciador -d credenciador']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+    # Sem porta publicada. Para acessar do host, descomente (use outra porta se 5433 estiver ocupada):
+    # ports: ["127.0.0.1:${DB_PORT:-5440}:5432"]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      APP_ENV: local
+      PORT: '3333'
+      DATABASE_URL: postgresql://credenciador:${POSTGRES_PASSWORD:-credenciador_dev_apenas_desenvolvimento}@db:5432/credenciador?schema=public
+      # Origem pública da PWA (checagem de Origin/CSRF): a porta publicada do web.
+      APP_URL: ${APP_URL:-http://127.0.0.1:${WEB_PORT:-8090}}
+      TRUST_PROXY: '1' # o Caddy (web) está à frente da API
+      COOKIE_SECURE: 'false' # HTTP local; em produção é true (HTTPS)
+      # Segredos de DESENVOLVIMENTO (valores públicos). A API os recusa com APP_ENV=production.
+      APP_SECRET: ${APP_SECRET:-dev-only-app-secret-nao-usar-em-producao-0123456789}
+      QR_TOKEN_SECRET: ${QR_TOKEN_SECRET:-dev-only-qr-token-secret-nao-usar-em-producao-0123456789}
+      # Administrador e evento iniciais (bootstrap idempotente) — APENAS DESENVOLVIMENTO.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@credenciador.local}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-Portaria#Local2026!}
+      EVENT_NAME: ${EVENT_NAME:-Evento de Demonstração}
+      EVENT_SLUG: ${EVENT_SLUG:-evento-demonstracao}
+      EVENT_TIMEZONE: ${EVENT_TIMEZONE:-America/Sao_Paulo}
+      # Dados de demonstração (só local; a API recusa SEED_DEMO=true em produção).
+      SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-Demo@12345}
+      APP_NAME: ${APP_NAME:-Credenciador}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Sequência de subida: migrations -> bootstrap -> seed de demonstração (ignorado se SEED_DEMO != true)
+    # -> servidor. `exec` faz o Node receber o SIGTERM diretamente.
+    command:
+      - sh
+      - -c
+      - >-
+        node ../../node_modules/prisma/build/index.js migrate deploy
+        && node dist/cli/bootstrap.js
+        && node dist/cli/seed-demo.js
+        && exec node dist/main.js
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3333/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+      start_interval: 2s
+    stop_grace_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      PORT: '8080'
+      API_UPSTREAM: api:3333
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8090}:8080'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
+    # Endurecimento: raiz somente leitura, sem capabilities, sem escalada de privilégio.
+    read_only: true
+    cap_drop: ['ALL']
+    security_opt: ['no-new-privileges:true']
+    tmpfs:
+      - /tmp
+    stop_grace_period: 15s
+
+volumes:
+  db-data:

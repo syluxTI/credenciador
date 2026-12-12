@@ -1,0 +1,146 @@
+/* Base global do Mirante: fundo, foco, seleção, rolagem, safe-area e preferências de acessibilidade. */
+@layer base {
+  /*
+   * Sem rolagem lateral: colunas implícitas de grade podem encolher abaixo do conteúdo mínimo
+   * (por padrão, um texto longo sem quebra — ex.: linha "truncada" — alarga a coluna além da tela).
+   * Grades com colunas explícitas (grid-cols-*) não são afetadas.
+   */
+  .grid {
+    grid-auto-columns: minmax(0, auto);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--canvas);
+    color: var(--fg);
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--canvas);
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visível: anel 2px + afastamento de 2px. */
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='switch'],
+    [role='checkbox'],
+    [tabindex]
+  ):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Campos de formulário: 16px evita o zoom automático do Safari iOS. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--fg);
+  }
+
+  ::placeholder {
+    color: var(--fg-subtle);
+    opacity: 1;
+  }
+
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Rolagem discreta */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Instalada como PWA: sem rebote que revele o fundo. */
+  html {
+    overscroll-behavior-y: none;
+  }
+}
+
+/* Texto só para leitores de tela */
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Movimento reduzido: só fades curtos. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.12s !important;
+  }
+  .motion-safe-shimmer {
+    animation: none !important;
+  }
+}
+
+/* Contraste aumentado: bordas mais fortes. */
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--line-strong);
+    --fg-subtle: var(--fg-muted);
+  }
+}

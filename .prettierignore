@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+coverage
+package-lock.json
+apps/api/src/generated
+apps/api/prisma/migrations
+apps/web/public
+.progresso
+docs/00-especificacao.md

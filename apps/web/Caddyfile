@@ -1,0 +1,183 @@
+# Caddyfile do conteiner "web": serve a SPA/PWA (build do Vite em /srv) e faz
+# reverse proxy de /api/* para a API pela rede interna (mesma origem para o navegador).
+#
+# Variaveis de ambiente (substituidas ANTES do parse; por isso servem em qualquer lugar):
+#   PORT               porta de escuta (no Railway definir PORT=8080 no servico; local = 8080)
+#   API_UPSTREAM       host:porta da API na rede interna (ex.: api:3000)
+#   TRUSTED_PROXIES    faixas (CIDR) dos proxies confiaveis a frente do Caddy
+#                      (local: private_ranges | Railway: "0.0.0.0/0 ::/0", ver notas)
+#   API_MAX_BODY       tamanho maximo do corpo aceito em /api/* em geral (padrao 1MB)
+#                      (/api/v1/imports aceita ate 12MB; /files e /profile/photo ate 6MB)
+#   WEB_CSP            Content-Security-Policy completa, sem aspas duplas (permite ajustar sem rebuild)
+
+# Cabecalhos que valem para TODA resposta (estaticos, API e erros).
+# "?" = so define se a resposta ainda nao tiver (a API pode mandar os dela).
+(cabecalhos_globais) {
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
+{
+	# Sem API de administracao: cada deploy e um conteiner novo, nao ha "caddy reload".
+	admin off
+	# Nao gravar autosave.json (sistema de arquivos efemero / somente leitura).
+	persist_config off
+	# O TLS e terminado na borda (Railway); aqui dentro e HTTP puro.
+	auto_https off
+	# No SIGTERM: para de aceitar conexoes e espera ate 10 s as requisicoes em andamento.
+	# (O padrao do Caddy e esperar para sempre; no Railway configure drainingSeconds > 10.)
+	grace_period 10s
+
+	log {
+		# stdout: no Railway, stderr vira nivel "error".
+		output stdout
+		format json
+	}
+
+	servers {
+		# Quem pode nos dizer o IP real do cliente. So vale para pares dentro destas faixas.
+		trusted_proxies static {$TRUSTED_PROXIES:private_ranges}
+		# A borda do Railway documenta X-Real-IP (nao documenta X-Forwarded-For).
+		client_ip_headers X-Real-IP
+	}
+}
+
+:{$PORT:8080} {
+	log {
+		output stdout
+		# Termos de busca (CPF/CNPJ, nome, e-mail) e tokens na query NUNCA vao para o log (docs/04 §8.8, docs/05 §7).
+		format filter {
+			wrap json
+			request>uri query {
+				delete q
+				delete search
+				delete token
+			}
+		}
+	}
+	# Nao poluir o log (Railway limita a 500 linhas/s por replica).
+	log_skip /healthz
+	log_skip /assets/*
+
+	import cabecalhos_globais
+
+	# 1) Liveness do proprio Caddy (healthcheck do Railway/Compose). Nao depende da API.
+	handle /healthz {
+		header Cache-Control "no-store"
+		respond "ok" 200
+	}
+
+	# 2a) Tempo real (SSE): GET /api/v1/stream. SEM buffer (flush_interval -1: cada evento sai na hora), SEM
+	#     compressao (o encode ficaria segurando o fluxo) e sem limite de tempo da resposta. Vem ANTES do @api.
+	@stream path /api/v1/stream
+	handle @stream {
+		reverse_proxy {$API_UPSTREAM:api:3000} {
+			header_up X-Real-IP {client_ip}
+			header_up X-Forwarded-For {client_ip}
+			flush_interval -1
+			transport http {
+				dial_timeout 3s
+				# Sem response_header_timeout: o stream abre e fica aberto (a API manda ping a cada 25 s).
+				keepalive 30s
+			}
+		}
+	}
+
+	# 2b) API: mesma origem, sem tirar o prefixo /api.
+	@imports path /api/v1/imports /api/v1/imports/*
+	@uploads path /api/v1/files /api/v1/files/* /api/v1/profile/photo
+	@api path /api /api/*
+	handle @api {
+		# zstd + gzip conforme Accept-Encoding (nao vale para o stream SSE, tratado acima).
+		encode zstd gzip
+		# Upload de planilhas: limite maior so na importacao; o resto da API aceita corpos pequenos.
+		request_body {
+			max_size {$API_MAX_BODY:1MB}
+		}
+		request_body @imports {
+			max_size 12MB
+		}
+		# Comprovantes e foto de perfil: ate 5 MiB no contrato, com folga.
+		request_body @uploads {
+			max_size 6MB
+		}
+
+		reverse_proxy {$API_UPSTREAM:api:3000} {
+			# IP real do cliente em formato canonico (1 unico IP), ja validado contra trusted_proxies.
+			header_up X-Real-IP {client_ip}
+			header_up X-Forwarded-For {client_ip}
+
+			# Segura a requisicao por ate 5 s enquanto a API reinicia (deploy/restart).
+			# So ha nova tentativa quando a conexao nem chegou a abrir, ou para GET.
+			lb_try_duration 5s
+			lb_try_interval 250ms
+
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 60s
+				# Tem de ser MENOR que o keepAliveTimeout do servidor Node (padrao do Node: 5 s!).
+				# A API sobe o dela para 65 s; aqui o proxy descarta conexoes ociosas apos 30 s.
+				keepalive 30s
+			}
+		}
+	}
+
+	# 3) SPA/PWA estatica.
+	handle {
+		root * /srv
+		encode zstd gzip
+
+		header {
+			Content-Security-Policy "{$WEB_CSP:default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' http://127.0.0.1:17365; worker-src 'self' blob:; manifest-src 'self'}"
+			Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+			X-Frame-Options "DENY"
+			Cross-Origin-Opener-Policy "same-origin"
+		}
+
+		# 3a) Arquivos com hash no nome (Vite): cache "eterno". Se nao existir -> 404 (sem fallback).
+		@hashed path /assets/*
+		handle @hashed {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# 3b) Pedido com extensao de arquivo estatico que NAO existe -> 404 de verdade.
+		#     (Sem isto, /sw.js ou /icone.png ausentes devolveriam index.html com 200.)
+		@missingStatic {
+			path *.js *.mjs *.css *.map *.json *.webmanifest *.txt *.xml *.ico *.png *.jpg *.jpeg *.gif *.svg *.webp *.avif *.woff *.woff2 *.ttf *.wasm
+			not file {path}
+		}
+		handle @missingStatic {
+			error 404
+		}
+
+		# 3c) Todo o resto: arquivo real ou fallback para o index.html (rotas do React Router).
+		#     index.html, sw.js e manifest.webmanifest SEMPRE revalidam (ETag -> 304 barato).
+		handle {
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	# Erros gerados pelo proprio Caddy (API fora do ar, corpo grande demais, 404 de estatico).
+	handle_errors {
+		import cabecalhos_globais
+		header Cache-Control "no-store"
+
+		@apiError path /api /api/*
+		handle @apiError {
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"statusCode":{err.status_code},"error":"{err.status_text}","origem":"proxy"}` {err.status_code}
+		}
+
+		handle {
+			header Content-Type "text/plain; charset=utf-8"
+			respond "{err.status_code} {err.status_text}" {err.status_code}
+		}
+	}
+}

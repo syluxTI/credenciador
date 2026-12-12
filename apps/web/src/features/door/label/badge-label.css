@@ -1,0 +1,59 @@
+/* Etiqueta do crachá 90 x 29 mm (fita DK-11201 de 29 x 90 mm, impressa deitada; Brother QL-810W/QL-820NWB). Sempre preto em fundo branco, em qualquer tema. */
+.badge-label {
+  width: 90mm;
+  height: 29mm;
+  box-sizing: border-box;
+  padding: 2.5mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+  background: #fff;
+  color: #000;
+  overflow: hidden;
+  break-inside: avoid;
+}
+.badge-label__name {
+  flex: 1;
+  min-width: 0;
+  height: 24mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-family: 'Sora Variable', 'Sora', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.badge-label__tier {
+  font-family: 'Sora Variable', 'Sora', Arial, sans-serif;
+  font-weight: 800;
+  font-size: 6.5pt;
+  letter-spacing: 1.5px;
+  margin-top: 1mm;
+}
+.badge-label__qr,
+.badge-label__qr svg {
+  width: 23mm;
+  height: 23mm;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Área de impressão: fora da tela (mas medível); na impressão, só ela aparece no papel. */
+#badge-print-area {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+}
+#badge-print-area .badge-label {
+  break-after: page;
+  page-break-after: always;
+}
+#badge-print-area .badge-label:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+/* Regras de papel (@page 90 x 29 mm) e ocultação do resto da tela: só durante a impressão (print.tsx). */

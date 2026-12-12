@@ -1,0 +1,20 @@
+{
+  "name": "@credenciador/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Testes de ponta a ponta (Playwright + Chrome do sistema) contra API, PWA e PostgreSQL reais",
+  "scripts": {
+    "stack:up": "bash scripts/stack.sh up",
+    "stack:down": "bash scripts/stack.sh down",
+    "e2e": "bash scripts/run.sh",
+    "e2e:only": "playwright test",
+    "typecheck": "tsc -p tsconfig.json",
+    "auditar:rolagem": "node scripts/auditar-rolagem-lateral.mjs",
+    "e2e:tela": "DISPLAY=${DISPLAY:-:0} HEADED=1 SLOWMO=${SLOWMO:-400} bash scripts/run.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "qrcode": "1.5.4"
+  }
+}
