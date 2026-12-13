@@ -1,15 +1,7 @@
 import type { ScheduleItem, ScheduleResponse } from '@credenciador/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import {
-  BrandLogo,
-  EmptyState,
-  ErrorState,
-  OwlTile,
-  Skeleton,
-  StatusPill,
-  cn,
-} from '@/design-system';
+import { cn, EmptyState, ErrorState, Logo, OwlTile, Skeleton, StatusPill } from '@/design-system';
 import { BackButton } from '@/design-system';
 import { formatNumber } from '@/lib/format';
 import { useSchedule } from '../api';
@@ -103,9 +95,9 @@ export default function SchedulePage() {
         <BackButton />
         <div className="min-w-0 flex-1">
           <h1 className="text-h2 text-fg">Cronograma</h1>
-          <p className="text-body text-fg-muted">{query.data?.eventName ?? 'BRL Experience 2026'}</p>
+          <p className="text-body text-fg-muted">{query.data?.eventName ?? 'Evento'}</p>
         </div>
-        <BrandLogo brand="experience" height={26} />
+        <Logo height={16} glyphOnly />
       </header>
       {query.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando cronograma">
@@ -123,7 +115,7 @@ export default function SchedulePage() {
         className="mt-6 flex min-h-16 items-center justify-center gap-3 rounded-[22px] bg-surface-muted px-4 text-title font-extrabold text-fg"
       >
         <OwlTile size="bar" bordered={false} className="!size-10 !rounded-[12px]" />
-        Perguntar para a Atena
+        Perguntar para a b.ia
       </Link>
     </div>
   );

@@ -4,7 +4,8 @@ import {
   type SseEventName,
   type SsePayloads,
 } from '@credenciador/shared';
-import { API_PREFIX } from './api';
+import { API_PREFIX, LOCAL_ONLY } from './api';
+import { criarFonteLocal } from './local';
 
 export const STREAM_PATH = `${API_PREFIX}/stream`;
 
@@ -83,9 +84,15 @@ export class SseClient {
 
   private open(): void {
     if (this.stopped) return;
-    // Ambientes sem EventSource (testes em jsdom, navegadores muito antigos): sem tempo real, o app segue por consulta.
-    if (!this.options.createSource && typeof EventSource === 'undefined') return;
-    const create = this.options.createSource ?? ((url: string) => new EventSource(url, { withCredentials: true }));
+    /*
+     * VITRINE: o tempo real vem do barramento local em vez de `GET /stream`. Fora dela, a conexão
+     * real é um EventSource comum — é esse caminho que os testes do cliente SSE exercitam.
+     */
+    if (!this.options.createSource && !LOCAL_ONLY && typeof EventSource === 'undefined') return;
+    const padrao = LOCAL_ONLY
+      ? () => criarFonteLocal()
+      : (url: string) => new EventSource(url, { withCredentials: true });
+    const create = this.options.createSource ?? padrao;
     const source = create(STREAM_PATH);
     this.source = source;
     source.onopen = () => {

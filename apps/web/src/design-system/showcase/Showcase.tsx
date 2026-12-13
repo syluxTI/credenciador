@@ -21,17 +21,18 @@ import {
   Avatar,
   Badge,
   BottomNav,
-  BrandLogo,
   EnergyBar,
   ExperienceLoader,
   HeroValue,
   HourBars,
   LivePulse,
   MilestoneList,
-  MiranteBottomBar,
-  MIRANTE_ICONS,
+  HorsePassBottomBar,
+  HORSEPASS_ICONS,
   OwlTile,
-  ProductLogo,
+  Range,
+  Wordmark,
+  Glifo,
   RankingRow,
   StatusPill,
   TicketSeal,
@@ -142,7 +143,7 @@ function ResultField({
       <span aria-hidden="true" className="[&_svg]:size-14 [&_svg]:stroke-[1.75]">
         {icon}
       </span>
-      <p className="text-display">{label}</p>
+      <p className="display text-display">{label}</p>
       <p className="text-body-lg opacity-90">{detail}</p>
     </div>
   );
@@ -189,7 +190,7 @@ function Demo() {
       maxWidth="md"
       sidebar={
         <Sidebar
-          header={<p className="text-title text-fg">Mirante</p>}
+          header={<p className="text-title text-fg">HorsePass</p>}
           groups={[{ label: 'Menu', items: nav }]}
           footer={<p className="text-caption text-fg-muted">Vitrine do design system</p>}
         />
@@ -202,7 +203,7 @@ function Demo() {
       }
     >
       <PageHeader
-        title="Design system Mirante"
+        title="Design system HorsePass"
         description="Todos os componentes, estados e os dois temas."
         actions={
           <div className="w-64 max-w-full">
@@ -220,7 +221,7 @@ function Demo() {
         }
       />
 
-      <Section title="Mirante: meta e energia">
+      <Section title="HorsePass: meta e energia">
         <HeroValue eyebrow="Meta global" value="R$ 280 mil" suffix="pagos de R$ 400 mil" caption="Exemplo de valor herói, solto no fundo." />
         <EnergyBar
           paid={280_000}
@@ -240,7 +241,7 @@ function Demo() {
         <HourBars values={[3, 6, 9, 14, 8, 5]} labels={['10h', '11h', '12h', '13h', '14h', '15h']} currentIndex={3} />
       </Section>
 
-      <Section title="Mirante: ranking, selos e avatares">
+      <Section title="HorsePass: ranking, selos e avatares">
         <div>
           <RankingRow position={1} name="Lucas T." detail="6 produtos" value="R$ 27.000" />
           <RankingRow position={2} name="Pedro L." detail="4 produtos" value="R$ 18.000" />
@@ -270,35 +271,43 @@ function Demo() {
         </Tabs>
       </Section>
 
-      <Section title="Mirante: marca, coruja e carregamento">
-        <div className="flex flex-wrap items-center gap-6">
-          <BrandLogo brand="brl" />
-          <BrandLogo brand="experience" />
-          <ProductLogo product="vanguard" />
-          <ProductLogo product="iron" />
+      <Section title="HorsePass: marca, assistente e carregamento">
+        <div className="flex flex-wrap items-center gap-8">
+          <Wordmark height={17} />
+          <Wordmark height={24} />
+          <Wordmark height={20} glyphOnly />
+          <Glifo size={34} className="text-fg" />
         </div>
-        <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-wrap items-end gap-6">
           <OwlTile size="bar" />
           <OwlTile size="md" bordered />
           <ExperienceLoader />
         </div>
+        <div className="flex flex-wrap items-center gap-6">
+          <Range min={0} max={30} step={0.5} defaultValue={9} valueLabel="9%" aria-label="Exemplo de faixa" className="max-w-sm" />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary">Começar agora</Button>
+          <Button variant="glass">Ver a malha</Button>
+          <Button variant="secondary">Abrir console</Button>
+        </div>
         <div className="flex flex-wrap gap-4 text-fg">
-          {Object.entries(MIRANTE_ICONS).map(([name, Icon]) => (
+          {Object.entries(HORSEPASS_ICONS).map(([name, Icon]) => (
             <span key={name} title={name}>
               <Icon />
             </span>
           ))}
         </div>
         <div className="relative h-32 overflow-hidden rounded-xl border border-line">
-          <MiranteBottomBar
+          <HorsePassBottomBar
             className="!absolute"
             items={[
-              { to: '/dev/design-system', label: 'Início', icon: <MIRANTE_ICONS.home />, end: true },
-              { to: '/dev/design-system/clientes', label: 'Clientes', icon: <MIRANTE_ICONS.clients /> },
-              { to: '/dev/design-system/vendas', label: 'Vendas', icon: <MIRANTE_ICONS.sales /> },
-              { to: '/dev/design-system/ranking', label: 'Ranking', icon: <MIRANTE_ICONS.ranking /> },
+              { to: '/dev/design-system', label: 'Início', icon: <HORSEPASS_ICONS.home />, end: true },
+              { to: '/dev/design-system/clientes', label: 'Clientes', icon: <HORSEPASS_ICONS.clients /> },
+              { to: '/dev/design-system/vendas', label: 'Vendas', icon: <HORSEPASS_ICONS.sales /> },
+              { to: '/dev/design-system/ranking', label: 'Ranking', icon: <HORSEPASS_ICONS.ranking /> },
             ]}
-            center={{ to: '/dev/design-system/atena', label: 'Atena' }}
+            center={{ to: '/dev/design-system/atena', label: 'b.ia' }}
           />
         </div>
       </Section>

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * recebidas no dia. Só neste aparelho (memória + localStorage), nunca vai ao servidor. Sem conteúdo de QR nem documento.
  */
 
-const LOG_PREFIX = 'mirante:print-log:';
+const LOG_PREFIX = 'horsepass:print-log:';
 const MAX_ENTRIES = 100;
 /** Sem heartbeat bem-sucedido há mais que isto, a conexão é tratada como perdida (3 ciclos de 20 s). */
 export const BEAT_STALE_MS = 65_000;

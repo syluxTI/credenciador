@@ -38,7 +38,7 @@ function CelebrationOverlay({ celebration, onClose }: { celebration: Celebration
       aria-label="Marco atingido. Toque para fechar."
       onClick={onClose}
       className="absolute inset-0 z-10 flex animate-pop-in flex-col items-center justify-center gap-8 text-center"
-      style={{ backgroundColor: '#ffcd01', color: '#1d1d1b' }}
+      style={{ backgroundColor: 'var(--fg)', color: 'var(--canvas)' }}
     >
       <span className="text-[28px] font-bold uppercase tracking-[0.3em]">Marco atingido</span>
       <span className="text-[170px] font-extrabold leading-none tracking-tight">
@@ -165,11 +165,11 @@ export default function WallboardPage() {
                       className="grid size-11 shrink-0 place-items-center rounded-full text-[22px] font-bold"
                       style={
                         entry.position === 1
-                          ? { backgroundColor: '#ffcd01', color: '#1d1d1b' }
+                          ? { backgroundColor: 'var(--fg)', color: 'var(--canvas)' }
                           : entry.position === 2
-                            ? { backgroundColor: '#c9c9c9', color: '#1d1d1b' }
+                            ? { backgroundColor: 'var(--t62)', color: 'var(--canvas)' }
                             : entry.position === 3
-                              ? { backgroundColor: '#ef8219', color: '#1d1d1b' }
+                              ? { backgroundColor: 'var(--t30)', color: 'var(--canvas)' }
                               : { color: 'var(--mu)' }
                       }
                     >

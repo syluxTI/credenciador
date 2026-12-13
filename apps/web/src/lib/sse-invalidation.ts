@@ -15,7 +15,6 @@ export const SSE_INVALIDATIONS: Record<SseEventName, readonly string[]> = {
   'venda:paga': ['goal', 'ranking', 'my-sales', 'orders', 'payments', 'reports'],
   'meta:atualizada': ['goal', 'ranking', 'my-sales', 'reports'],
   'meta:marco': ['goal'],
-  'aviso:novo': ['notices'],
   'aprovacao:nova': ['approvals', 'orders'],
   'aprovacao:decidida': ['approvals', 'orders', 'goal', 'ranking', 'my-sales', 'payments'],
   'sessao:encerrada': [],

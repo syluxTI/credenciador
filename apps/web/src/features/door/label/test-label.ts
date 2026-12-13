@@ -8,7 +8,7 @@ import { PoolError, poolReady, printOnThisComputer, testPrinter } from './printe
 export const TEST_LABEL: BadgeLabel = {
   ticketId: '00000000-0000-4000-8000-000000000000',
   customerId: '00000000-0000-4000-8000-000000000000',
-  name: 'Teste de impressão Mirante',
+  name: 'Teste de impressão HorsePass',
   tier: null,
   category: 'Etiqueta de teste',
   qrPayload: 'MIRANTE-TESTE-DE-IMPRESSAO',

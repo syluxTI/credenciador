@@ -262,7 +262,7 @@ describe('printLabels (impressão de verdade, sem mock do módulo)', () => {
 describe('configuração por aparelho', () => {
   it('a escolha salva vale sobre o padrão', () => {
     savePrintLabels(true);
-    expect(localStorage.getItem('mirante:print-labels')).toBe('on');
+    expect(localStorage.getItem('horsepass:print-labels')).toBe('on');
     expect(loadPrintLabels()).toBe(true);
   });
 
@@ -270,7 +270,7 @@ describe('configuração por aparelho', () => {
     const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) => ({ matches: true, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as MediaQueryList,
     );
-    localStorage.removeItem('mirante:print-labels');
+    localStorage.removeItem('horsepass:print-labels');
     resetPrintLabelsForTests();
     expect(defaultPrintLabels()).toBe(false);
     expect(loadPrintLabels()).toBe(false);

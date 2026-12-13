@@ -88,7 +88,7 @@ const STATE_VIEW: Record<HostState, { title: string; text: string; icon: ReactNo
   },
   hidden: {
     title: 'Esta aba está em segundo plano',
-    text: 'Deixe o Mirante na frente para imprimir.',
+    text: 'Deixe o HorsePass na frente para imprimir.',
     icon: <EyeOff className="size-10" aria-hidden="true" />,
     box: 'border-warning-text/40 bg-warning-soft text-warning-text',
   },
@@ -172,7 +172,7 @@ export default function PrintHostPage() {
         <InlineAlert tone="danger" title="A impressão pediu confirmação" className="grid">
           <span className="grid gap-2" data-testid="host-print-dialog">
             A janela de impressão apareceu às {formatTime(dialogAt, timeZone).replace(':', 'h')}: este Chrome não imprime
-            sozinho. Baixe o atalho do Mirante, feche esta janela e abra sempre pelo arquivo {LAUNCHER_FILE_NAME}: ele
+            sozinho. Baixe o atalho do HorsePass, feche esta janela e abra sempre pelo arquivo {LAUNCHER_FILE_NAME}: ele
             abre o Chrome que imprime direto.
             <span className="flex flex-wrap gap-2">
               <Button

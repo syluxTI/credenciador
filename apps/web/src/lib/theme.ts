@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export const THEME_STORAGE_KEY = 'credenciador.tema';
 /** Cores da barra do navegador por tema (iguais às de public/tema-inicial.js e do index.html). */
-export const THEME_COLORS = { light: '#f2f1ec', dark: '#1d1d1b' } as const;
+export const THEME_COLORS = { light: '#f0eee6', dark: '#08080a' } as const;
 
 function isPreference(value: unknown): value is ThemePreference {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -27,7 +27,7 @@ function storeTheme(value: ThemePreference): void {
   }
 }
 
-/** Tema efetivo: "Sistema" segue o SO (sem preferência clara do SO, vale o escuro, padrão do Mirante). */
+/** Tema efetivo: "Sistema" segue o SO (sem preferência clara do SO, vale o escuro, padrão do HorsePass). */
 export function resolveTheme(value: ThemePreference): 'light' | 'dark' {
   if (value !== 'system') return value;
   return window.matchMedia?.('(prefers-color-scheme: light)').matches === true ? 'light' : 'dark';

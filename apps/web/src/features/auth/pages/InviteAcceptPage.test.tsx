@@ -37,7 +37,7 @@ describe('InviteAcceptPage (Acesso)', () => {
     openInvite();
     expect(await screen.findByRole('heading', { name: 'Olá, Mariana.' })).toBeInTheDocument();
     expect(screen.getByText(/Vendedor e Caixa/)).toBeInTheDocument();
-    expect(screen.getByText(/adicione o Mirante à tela de início/)).toBeInTheDocument();
+    expect(screen.getByText(/adicione o HorsePass à tela de início/)).toBeInTheDocument();
     expect(sent).toEqual({ token: TOKEN });
     await waitFor(() => expect(window.location.hash).toBe(''));
   });

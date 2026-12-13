@@ -17,8 +17,8 @@ afterEach(() => {
 });
 
 describe('tema', () => {
-  it('cores do theme-color do Mirante', () => {
-    expect(THEME_COLORS).toEqual({ light: '#f2f1ec', dark: '#1d1d1b' });
+  it('cores do theme-color do HorsePass', () => {
+    expect(THEME_COLORS).toEqual({ light: '#f0eee6', dark: '#08080a' });
   });
 
   it('"Sistema" segue o SO e cai no escuro quando o SO não pede claro', () => {
@@ -37,9 +37,9 @@ describe('tema', () => {
     stubSystem(true);
     applyTheme('system');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(meta.getAttribute('content')).toBe('#f2f1ec');
+    expect(meta.getAttribute('content')).toBe('#f0eee6');
     applyTheme('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(meta.getAttribute('content')).toBe('#1d1d1b');
+    expect(meta.getAttribute('content')).toBe('#08080a');
   });
 });

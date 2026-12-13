@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 type Rgba = [number, number, number, number];
 
 // O Vite processa CSS importado; o arquivo cru é lido do disco (o teste roda sempre a partir de apps/web).
-const css = readFileSync('src/styles/tokens.css', 'utf8');
+const css = readFileSync('src/styles/tokens.css', 'utf8').split('\r\n').join('\n');
 
 // Escuro é o padrão (:root, .t-escuro); o claro entra com data-theme="light" (.t-claro).
 const darkBlock = /:root,\n\.t-escuro \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';

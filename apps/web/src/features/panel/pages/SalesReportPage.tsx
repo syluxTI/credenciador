@@ -1,21 +1,41 @@
 import { formatNumber, formatPercent } from '@/lib/format';
-import { Link } from 'react-router';
-import { Button, ErrorState, RankingRow, Skeleton } from '@/design-system';
+import { Link, useSearchParams } from 'react-router';
+import {
+  Button,
+  ErrorState,
+  RankingRow,
+  Skeleton,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/design-system';
 import { ProductLogoMark } from '@/features/catalog/components/ProductMark';
 import { useSession } from '@/features/auth/session';
 import { SalesList } from '@/features/my-sales/components/SalesList';
+import { ApprovalsInline } from '@/features/approvals/components/ApprovalsInline';
+import { usePendingApprovalsCount } from '@/features/approvals/queries';
+import { PaymentsPanel } from '@/features/finance/components/PaymentsPanel';
 import { Indicator, Section, StatRows } from '../components/blocks';
 import { brl, brlShort } from '../helpers';
 import { ExportMenu, PeriodTabs } from '../components/period';
 import { usePeriod } from '../use-period';
 import { useSalesReport } from '../queries';
 
+const ABAS = ['resumo', 'pagamentos'] as const;
+type Aba = (typeof ABAS)[number];
+
 export default function SalesReportPage() {
   const { period, setPeriod, days, ready } = usePeriod();
   const { roles } = useSession();
   const isAdmin = roles.includes('ADMIN');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const abaUrl = searchParams.get('aba');
+  const aba: Aba = isAdmin && ABAS.includes(abaUrl as Aba) ? (abaUrl as Aba) : 'resumo';
   const query = useSalesReport(period, ready);
   const data = query.data;
+  // Aprovações moraram numa aba própria; agora ficam aqui, onde já se olha o resultado das vendas.
+  const pendentes = usePendingApprovalsCount();
 
   return (
     <div className="flex flex-col gap-8">
@@ -35,7 +55,32 @@ export default function SalesReportPage() {
         </div>
       </header>
 
-      {query.isError && !data ? (
+      {isAdmin ? (
+        <Tabs
+          value={aba}
+          onValueChange={(valor) =>
+            setSearchParams(
+              (prev) => {
+                const next = new URLSearchParams(prev);
+                if (valor === 'resumo') next.delete('aba');
+                else next.set('aba', valor);
+                return next;
+              },
+              { replace: true },
+            )
+          }
+        >
+          <TabsList aria-label="O que mostrar">
+            <TabsTrigger value="resumo">Resumo</TabsTrigger>
+            <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
+          </TabsList>
+          <TabsContent value="pagamentos">
+            <PaymentsPanel period={period} />
+          </TabsContent>
+        </Tabs>
+      ) : null}
+
+      {aba === 'pagamentos' ? null : query.isError && !data ? (
         <ErrorState onRetry={() => void query.refetch()} />
       ) : !data ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
@@ -55,6 +100,19 @@ export default function SalesReportPage() {
               hint={`${brlShort(data.bySellerVsDirect.directPaidCents)} sem credenciamento`}
             />
           </div>
+
+          <Section
+            title="Aprovações"
+            aside={
+              pendentes.data
+                ? `${pendentes.data} ${pendentes.data === 1 ? 'pedido aguardando' : 'pedidos aguardando'}`
+                : undefined
+            }
+          >
+            <div className="glass rounded-xl p-4">
+              <ApprovalsInline />
+            </div>
+          </Section>
 
           <div className="grid gap-8 lg:grid-cols-2">
             <Section title="Por produto">
@@ -125,9 +183,11 @@ export default function SalesReportPage() {
         </>
       )}
 
-      <div className="max-w-3xl">
-        <SalesList period={period} showDocuments />
-      </div>
+      {aba === 'pagamentos' ? null : (
+        <div className="max-w-3xl">
+          <SalesList period={period} showDocuments />
+        </div>
+      )}
     </div>
   );
 }

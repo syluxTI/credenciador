@@ -29,7 +29,7 @@ export interface PaymentQueueStore {
   remove(clientRequestId: string): Promise<void>;
 }
 
-const DB_NAME = 'mirante-cashier';
+const DB_NAME = 'horsepass-cashier';
 const STORE = 'payments';
 
 function openDb(): Promise<IDBDatabase> {

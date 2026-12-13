@@ -42,7 +42,7 @@ export function StatCard({ label, value, hint, icon, tone = 'neutral', loading =
       {loading ? (
         <Skeleton className="h-9 w-24" />
       ) : (
-        <p className="text-display tabular-nums text-fg">{value}</p>
+        <p className="display text-display tabular-nums text-fg">{value}</p>
       )}
       {hint && !loading ? <p className="text-caption text-fg-muted">{hint}</p> : null}
     </div>

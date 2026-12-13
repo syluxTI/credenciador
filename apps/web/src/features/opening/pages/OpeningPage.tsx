@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router';
-import { BrandLogo, Button } from '@/design-system';
+import { Button, Glifo, Logo } from '@/design-system';
 import { homeFor } from '@/features/auth/roles';
 import { useSession } from '@/features/auth/session';
 import { usePublicConfig } from '@/features/events/queries';
@@ -7,8 +7,8 @@ import { formatEventDays } from '@/lib/format';
 import { ExperienceLoading } from '../ExperienceLoading';
 
 /**
- * Abertura (protótipo Main). Logado: segue para o início do perfil (ADMIN em tela larga, para o painel).
- * Sem sessão: marca, coruja, chamada e o botão Entrar.
+ * Abertura. Logado: segue para o início do perfil (ADMIN em tela larga, para o painel).
+ * Sem sessão: marca, display em Syne, chamada e o botão Entrar.
  */
 export default function OpeningPage() {
   const { user, isLoading } = useSession();
@@ -19,37 +19,40 @@ export default function OpeningPage() {
   const dates = config.data?.event ? formatEventDays(config.data.event.days) : '';
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center gap-[22px] bg-canvas px-6 pb-9 pt-12">
-      <BrandLogo brand="brl" height={34} />
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center gap-6 px-(--page-gutter) pt-12 pb-9">
+      <Logo height={17} />
 
-      <div
-        className="flex w-full flex-1 flex-col items-center justify-center gap-1.5 rounded-[32px] py-6"
-        style={{ backgroundColor: '#131312' }}
-      >
-        <img
-          src="/brand/coruja_laranja.png"
-          alt="Atena, a coruja do Mirante"
-          width={250}
-          height={250}
-          className="h-auto w-[250px] max-w-[70%]"
-          draggable={false}
+      <div className="glass relative flex w-full flex-1 flex-col justify-center gap-5 overflow-hidden rounded-2xl p-(--card-pad)">
+        <Glifo
+          size={360}
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 opacity-[0.07]"
         />
-        <h1 className="mt-1.5 text-hero text-white">Mirante</h1>
-        <p className="text-[12px] font-semibold tracking-[3px]" style={{ color: '#ffcd01' }}>
-          CLAREZA É SUPERPODER
+        <p className="eyebrow">Credenciamento ao vivo</p>
+        {/*
+          Revelação por máscara de linha: cada linha entra de baixo, com atraso escalonado.
+          O aria-label mantém o título legível de uma vez — a quebra em spans é só visual.
+        */}
+        <h1 className="display text-display text-fg" aria-label="Passe livre.">
+          <span aria-hidden="true" className="linha-mascara">
+            <span className="block animate-revela">Passe</span>
+          </span>
+          <span aria-hidden="true" className="linha-mascara">
+            <span className="block animate-revela [animation-delay:80ms]">
+              <strong>livre.</strong>
+            </span>
+          </span>
+        </h1>
+        <span aria-hidden="true" className="barra-destaque w-16 origin-left animate-avanca" />
+        <p className="lead text-body-lg text-fg-muted">
+          De onde a gente enxerga o evento inteiro, ao vivo.
         </p>
       </div>
 
-      <p className="text-center text-[14px] leading-[1.55] text-fg-muted">
-        De onde a gente enxerga o evento inteiro, ao vivo.
-      </p>
-      <Button variant="brand" size="xl" fullWidth className="rounded-[16px]" asChild>
+      <Button variant="primary" size="xl" fullWidth asChild>
         <Link to="/entrar">Entrar</Link>
       </Button>
-      <div className="flex items-center gap-3">
-        <BrandLogo brand="experience" height={28} />
-        {dates ? <span className="text-[12px] text-fg-muted">{dates}</span> : null}
-      </div>
+
+      {dates ? <p className="eyebrow">{dates}</p> : null}
     </main>
   );
 }

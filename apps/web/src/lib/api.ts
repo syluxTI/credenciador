@@ -6,8 +6,19 @@ import {
   type ErrorCode,
 } from '@credenciador/shared';
 import type { ZodType } from 'zod';
+import { atenderLocal, ErroLocal } from './local';
 
 export const API_PREFIX = '/api/v1';
+
+/**
+ * VITRINE: no app, toda chamada é atendida pelo backend local (localStorage) — nada de API,
+ * Postgres, Docker ou serviço externo sai do aparelho.
+ *
+ * Nos testes o desvio fica desligado de propósito: a suíte do pacote valida o contrato de rede
+ * de verdade, com msw interceptando o fetch. Assim a vitrine não toca em nada e o contrato
+ * continua coberto. Para o app voltar a falar com a API, troque este valor para `false`.
+ */
+export const LOCAL_ONLY = !import.meta.env.VITEST;
 /** Evento global disparado em window quando uma rota autenticada responde 401. */
 export const UNAUTHORIZED_EVENT = 'credenciador:unauthorized';
 /**
@@ -132,12 +143,79 @@ async function readError(response: Response): Promise<ApiError> {
   });
 }
 
+/** Normaliza a query para o atendedor local (mesmas regras de buildUrl). */
+function paraQueryPlana(query: QueryParams | undefined): Record<string, string> {
+  const saida: Record<string, string> = {};
+  if (!query) return saida;
+  for (const [chave, valor] of Object.entries(query)) {
+    if (valor === undefined || valor === null || valor === '') continue;
+    saida[chave] = Array.isArray(valor) ? valor.map(String).join(',') : String(valor);
+  }
+  return saida;
+}
+
+/**
+ * Atendimento local (vitrine): a chamada é resolvida pelo backend em localStorage, sem rede.
+ * O corpo e a query chegam já desserializados; o resto do fluxo (schema, 401, 204) é o mesmo.
+ */
+async function requestLocal<T>(
+  path: string,
+  method: HttpMethod,
+  body: unknown,
+  form: FormData | null,
+  opts: ApiRequestOptions<T>,
+): Promise<T> {
+  // Mantém o comportamento assíncrono de antes: nenhuma tela assume resposta sincrônica.
+  await Promise.resolve();
+  if (opts.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+
+  let resposta: { status: number; data: unknown };
+  try {
+    resposta = atenderLocal({ path, method, query: paraQueryPlana(opts.query), body, form });
+  } catch (cause) {
+    if (cause instanceof ErroLocal) {
+      if (cause.status === 401 && !opts.skipUnauthorizedEvent && opts.onUnauthorized !== 'throw') {
+        window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: { path } }));
+      }
+      throw new ApiError({
+        status: cause.status,
+        code: cause.code,
+        message: cause.message,
+        ...(cause.details ? { details: cause.details } : {}),
+      });
+    }
+    throw new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: GENERIC_ERROR_MESSAGE });
+  }
+
+  if (resposta.status === 204 || resposta.data === undefined) return undefined as T;
+  if (opts.schema) {
+    const result = opts.schema.safeParse(resposta.data);
+    if (!result.success) {
+      window.dispatchEvent(new CustomEvent(OUTDATED_CLIENT_EVENT, { detail: { path } }));
+      if (!SAFE_METHODS.has(method)) return resposta.data as T;
+      throw new ApiError({ status: resposta.status, code: 'UNKNOWN_ERROR', message: GENERIC_ERROR_MESSAGE });
+    }
+    return result.data;
+  }
+  return resposta.data as T;
+}
+
 async function request<T>(
   path: string,
   init: RequestInit,
   method: HttpMethod,
   opts: ApiRequestOptions<T>,
+  body?: unknown,
+  form?: FormData | null,
 ): Promise<T> {
+  if (LOCAL_ONLY) return requestLocal<T>(path, method, body, form ?? null, opts);
+
+  /*
+   * CAMINHO DE REDE REAL — não roda no app da vitrine, porque LOCAL_ONLY desvia tudo acima.
+   * Fica aqui como código vivo, e não comentado, por um motivo concreto: é ele que os 526 testes
+   * do pacote exercitam (com msw interceptando o fetch). Comentado, o contrato deixaria de ser
+   * testado. Para voltar a falar com a API de verdade, troque LOCAL_ONLY para false.
+   */
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   if (!SAFE_METHODS.has(method) && csrfToken) headers.set(CSRF_HEADER, csrfToken);
@@ -200,7 +278,7 @@ export function apiFetch<T = unknown>(path: string, opts: ApiRequestOptions<T> =
     init.body = JSON.stringify(opts.body);
     init.headers = { 'Content-Type': 'application/json' };
   }
-  return request<T>(path, init, method, opts);
+  return request<T>(path, init, method, opts, opts.body, null);
 }
 
 /** Upload multipart (o navegador define o Content-Type com o boundary). POST por padrão; PUT em `PUT /profile/photo`. */
@@ -210,5 +288,5 @@ export function apiUpload<T = unknown>(
   opts: Omit<ApiRequestOptions<T>, 'body' | 'method'> & { method?: 'POST' | 'PUT' } = {},
 ): Promise<T> {
   const { method = 'POST', ...rest } = opts;
-  return request<T>(path, { body: form }, method, rest);
+  return request<T>(path, { body: form }, method, rest, undefined, form);
 }

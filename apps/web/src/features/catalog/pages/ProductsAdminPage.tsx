@@ -48,7 +48,7 @@ export default function ProductsAdminPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col">
       <PageHeader
-        title="Cardápio"
+        title="Produtos"
         description="Preços, vagas e entregáveis do evento. O vendedor nunca digita preço: tudo vem daqui."
         actions={
           <Button variant="primary" leftIcon={<Plus />} onClick={() => setEditing('new')}>

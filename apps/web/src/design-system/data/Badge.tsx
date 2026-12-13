@@ -2,17 +2,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 import { cn } from '../utils/cn';
 
+/* Tag do DS §06: Chakra Petch em caixa alta, padding 4px 9px, pílula com linha de 1px. */
 const badgeStyles = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold [&_svg]:size-3.5 [&_svg]:stroke-2',
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-[9px] py-[4px] ' +
+    'font-(family-name:--font-tech) text-overline [&_svg]:size-3 [&_svg]:stroke-[1.5]',
   {
     variants: {
       tone: {
-        neutral: 'bg-surface-muted text-fg-muted',
-        brand: 'bg-brand-soft text-brand-text',
-        success: 'bg-success-soft text-success-text',
-        warning: 'bg-warning-soft text-warning-text',
-        danger: 'bg-danger-soft text-danger-text',
-        info: 'bg-info-soft text-info-text',
+        neutral: 'border-line bg-transparent text-fg-subtle',
+        brand: 'border-transparent bg-brand-soft text-brand-text',
+        success: 'border-transparent bg-success-soft text-success-text',
+        warning: 'border-transparent bg-warning-soft text-warning-text',
+        danger: 'border-transparent bg-danger-soft text-danger-text',
+        info: 'border-transparent bg-info-soft text-info-text',
       },
     },
     defaultVariants: { tone: 'neutral' },

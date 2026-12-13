@@ -5,7 +5,6 @@ import {
   ErrorState,
   EnergyBar,
   HeroValue,
-  IconBell,
   IconCalendar,
   IconForward,
   IconMenu,
@@ -20,7 +19,7 @@ import { formatRelative } from '@/lib/format';
 import { PersonPhoto } from '@/features/goal/components/PersonPhoto';
 import { nextMilestoneText, productsLabel, toEnergyMilestones, windowLabel } from '@/features/goal/format';
 import { useGoal, useRanking } from '@/features/goal/queries';
-import { usePendingApprovals, useUnreadNotices } from '../queries';
+import { usePendingApprovals } from '../queries';
 import { SettingsButton } from '@/features/admin-settings/SettingsMenu';
 
 /** Primeira pessoa da faixa "acabou de vender". */
@@ -86,14 +85,12 @@ export default function HomePage() {
   const { user, roles } = useSession();
   const goal = useGoal();
   const ranking = useRanking('ALL', 'VALUE', 1);
-  const unread = useUnreadNotices();
   const canApprove = inGroup(roles, 'APPROVERS');
   const approvals = usePendingApprovals(canApprove);
 
   const canSearch = inGroup(roles, 'CLIENT_DESK');
   const canCheckin = inGroup(roles, 'CHECKIN');
   const scanTo = canSearch ? '/clientes?qr=1' : '/credenciamento';
-  const unreadCount = unread.data?.unreadCount ?? 0;
   const next = goal.data ? nextMilestoneText(goal.data) : null;
   const me = ranking.data?.me ?? null;
 
@@ -109,20 +106,6 @@ export default function HomePage() {
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-h1 text-fg">Olá, {user?.firstName ?? 'equipe'}!</h1>
         <SettingsButton />
-        <Link
-          to="/avisos"
-          aria-label={unreadCount > 0 ? `Avisos, ${unreadCount} não lidos` : 'Avisos'}
-          className="relative grid size-12 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-fg"
-        >
-          <IconBell size={22} />
-          {unreadCount > 0 ? (
-            <span
-              data-testid="unread-dot"
-              className="absolute right-2.5 top-2.5 size-2.5 rounded-full"
-              style={{ backgroundColor: '#ef8219' }}
-            />
-          ) : null}
-        </Link>
       </header>
 
       {goal.isPending ? (
@@ -206,7 +189,6 @@ export default function HomePage() {
         {!roles.includes('ADMIN') && roles.includes('LEADER') ? (
           <Shortcut to="/painel/vendas" label="Vendas do time" icon={<IconMenu />} />
         ) : null}
-        {roles.includes('ADMIN') ? <Shortcut to="/painel/comunicados" label="Comunicado" icon={<IconBell />} /> : null}
         {roles.includes('ADMIN') ? <Shortcut to="/painel/equipe" label="Equipe" icon={<IconMenu />} /> : null}
         <Shortcut to="/telao" label="Telão" icon={<IconMenu />} />
       </nav>

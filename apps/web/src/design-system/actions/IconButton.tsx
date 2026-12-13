@@ -3,18 +3,29 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
 import { PRESSED } from '../utils/tokens';
 
+/*
+ * Ação circular do DS §06: 30-34px, borda 1px na cor de linha, ícone 11-13px em stroke 1.5.
+ * No hover o fundo preenche e o ícone gira 90°. Os tamanhos maiores atendem ao alvo de toque.
+ */
 const iconButtonStyles = cva(
-  'inline-flex shrink-0 items-center justify-center rounded-full text-fg transition-[transform,background-color,box-shadow] ' +
-    'duration-(--duration-fast) ease-standard disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) [&_svg]:size-5 [&_svg]:stroke-[1.75]',
+  'group/ib inline-flex shrink-0 items-center justify-center rounded-full ' +
+    'transition-[transform,background-color,color,border-color,box-shadow] duration-(--duration-slow) ease-standard ' +
+    'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) [&_svg]:stroke-[1.5]',
   {
     variants: {
       variant: {
-        glass: 'border border-line bg-surface hover:bg-surface-muted',
-        ghost: 'bg-transparent hover:bg-[color-mix(in_srgb,transparent,var(--fg)_7%)]',
+        glass:
+          'lente text-fg-muted hover:not-disabled:rotate-90 hover:not-disabled:bg-(--fg) hover:not-disabled:text-(--canvas)',
+        ghost:
+          'border border-transparent bg-transparent text-fg-muted hover:not-disabled:border-line hover:not-disabled:bg-brand-soft hover:not-disabled:text-fg',
         secondary:
-          'border border-line bg-surface-muted hover:bg-[color-mix(in_srgb,var(--surface-muted),var(--fg)_6%)]',
+          'border border-line bg-transparent text-fg-muted hover:not-disabled:rotate-90 hover:not-disabled:border-(--fg) hover:not-disabled:bg-(--fg) hover:not-disabled:text-(--canvas)',
       },
-      size: { sm: 'size-9 pointer-coarse:size-11', md: 'size-11', lg: 'size-12' },
+      size: {
+        sm: 'size-8 [&_svg]:size-3 pointer-coarse:size-11',
+        md: 'size-11 [&_svg]:size-4',
+        lg: 'size-12 [&_svg]:size-5',
+      },
     },
     defaultVariants: { variant: 'glass', size: 'md' },
   },
@@ -27,7 +38,7 @@ export interface IconButtonProps
   icon: ReactNode;
 }
 
-/** Botão circular só com ícone (44px), no estilo "controle flutuante" do iOS. */
+/** Botão circular só com ícone. */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { label, icon, variant, size, className, type, ...rest },
   ref,

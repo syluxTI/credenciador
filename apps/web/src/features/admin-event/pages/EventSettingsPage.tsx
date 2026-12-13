@@ -8,16 +8,14 @@ import {
   type EventStatus,
   type UpdateEventInput,
 } from '@credenciador/shared';
-import { useState, type FormEvent } from 'react';
+import { Plus, X } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   EmptyState,
   ErrorState,
   Field,
+  IconButton,
   Input,
   notify,
   PageHeader,
@@ -75,6 +73,30 @@ function toForm(event: Event): FormState {
     cashierLocation: event.cashierLocation ?? '',
     referenceProductId: event.goalReferenceProductId ?? NO_PRODUCT,
   };
+}
+
+/** Caixa de vidro com um rótulo técnico no topo: ocupa bem menos altura que um Card com cabeçalho. */
+function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="glass flex flex-col gap-3 rounded-xl p-5">
+      <h2 className="eyebrow">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Rótulo único para dois controles irmãos (um intervalo de datas, um par de números).
+ * Cada input carrega o próprio aria-label, então a leitura de tela não perde nada.
+ */
+function Grupo({ titulo, erro, children }: { titulo: string; erro?: string | undefined; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={titulo} className="flex flex-col gap-1.5">
+      <span className="text-label text-fg">{titulo}</span>
+      {children}
+      <div aria-live="polite">{erro ? <p className="text-caption text-danger-text">{erro}</p> : null}</div>
+    </div>
+  );
 }
 
 function EventForm({ event }: { event: Event }) {
@@ -146,45 +168,43 @@ function EventForm({ event }: { event: Event }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <Card>
-        <CardHeader>
-          <CardTitle>Dados do evento</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Field label="Nome do evento" required error={errors.name}>
-            <Input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={160} />
-          </Field>
-          <Field label="Descrição" error={errors.description}>
-            <Textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} />
-          </Field>
-          <Field label="Local" error={errors.venue}>
-            <Input value={form.venue} onChange={(e) => set('venue', e.target.value)} maxLength={200} />
-          </Field>
-          <Field label="Situação">
-            <Select
-              aria-label="Situação do evento"
-              value={form.status}
-              onValueChange={(v) => set('status', v as EventStatus)}
-              options={STATUS_OPTIONS}
-            />
-          </Field>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Bloco titulo="Identificação">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field className="sm:col-span-2" label="Nome do evento" required error={errors.name}>
+              <Input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={160} />
+            </Field>
+            <Field label="Situação">
+              <Select
+                aria-label="Situação do evento"
+                value={form.status}
+                onValueChange={(v) => set('status', v as EventStatus)}
+                options={STATUS_OPTIONS}
+              />
+            </Field>
+            <Field label="Local" error={errors.venue}>
+              <Input value={form.venue} onChange={(e) => set('venue', e.target.value)} maxLength={200} />
+            </Field>
+            <Field className="sm:col-span-2" label="Descrição" error={errors.description}>
+              <Textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={2} />
+            </Field>
+          </div>
+        </Bloco>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Data e horário</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Field label="Fuso horário" hint="Todas as datas do sistema são exibidas neste fuso.">
-            <Select
-              aria-label="Fuso horário"
-              value={form.timezone}
-              onValueChange={(v) => set('timezone', v)}
-              options={zones}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+        <Bloco titulo="Datas">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              className="sm:col-span-2"
+              label="Fuso horário"
+              hint="Todas as datas do sistema são exibidas neste fuso."
+            >
+              <Select
+                aria-label="Fuso horário"
+                value={form.timezone}
+                onValueChange={(v) => set('timezone', v)}
+                options={zones}
+              />
+            </Field>
             <Field label="Início" error={errors.startsAt}>
               <Input type="datetime-local" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
             </Field>
@@ -192,97 +212,124 @@ function EventForm({ event }: { event: Event }) {
               <Input type="datetime-local" value={form.endsAt} onChange={(e) => set('endsAt', e.target.value)} />
             </Field>
           </div>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dias do evento</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {form.days.map((day, index) => (
-            <div key={index} className="flex items-end gap-2">
-              <div className="flex-1">
-                <Field label={`Dia ${String(index + 1)}`} error={index === 0 ? errors.days : undefined}>
-                  <Input type="date" value={day} onChange={(e) => setDay(index, e.target.value)} />
-                </Field>
-              </div>
-              {form.days.length > 1 ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => set('days', form.days.filter((_, i) => i !== index))}
-                >
-                  Remover
-                </Button>
-              ) : null}
+          {/*
+            Dias do evento: antes era um campo rotulado por dia, empilhado. Agora é uma linha que
+            quebra sozinha — mesma coleta, uma fração da altura. Cada data mantém o próprio nome
+            acessível e o botão ao lado remove aquele dia.
+          */}
+          <Grupo titulo="Dias do evento" erro={errors.days}>
+            <div className="flex flex-wrap items-center gap-2">
+              {form.days.map((day, index) => (
+                <span key={index} className="flex items-center gap-1">
+                  <Input
+                    type="date"
+                    aria-label={`Dia ${String(index + 1)} do evento`}
+                    className="w-auto"
+                    value={day}
+                    onChange={(e) => setDay(index, e.target.value)}
+                  />
+                  {form.days.length > 1 ? (
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      label={`Remover o dia ${String(index + 1)}`}
+                      icon={<X />}
+                      onClick={() => {
+                        set(
+                          'days',
+                          form.days.filter((_, i) => i !== index),
+                        );
+                      }}
+                    />
+                  ) : null}
+                </span>
+              ))}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                leftIcon={<Plus />}
+                onClick={() => set('days', [...form.days, ''])}
+              >
+                Adicionar dia
+              </Button>
             </div>
-          ))}
-          <div>
-            <Button type="button" variant="secondary" onClick={() => set('days', [...form.days, ''])}>
-              Adicionar dia
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </Grupo>
+        </Bloco>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Meta e operação</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Início da janela da meta" error={errors.goalWindowStart}>
-              <Input type="date" value={form.goalWindowStart} onChange={(e) => set('goalWindowStart', e.target.value)} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Bloco titulo="Meta e operação">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {/* Dois campos viraram um: a janela é um intervalo, e é assim que se pensa nela. */}
+            <Grupo titulo="Janela da meta" erro={errors.goalWindowStart ?? errors.goalWindowEnd}>
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  type="date"
+                  aria-label="Início da janela da meta"
+                  value={form.goalWindowStart}
+                  onChange={(e) => set('goalWindowStart', e.target.value)}
+                />
+                <Input
+                  type="date"
+                  aria-label="Fim da janela da meta"
+                  value={form.goalWindowEnd}
+                  onChange={(e) => set('goalWindowEnd', e.target.value)}
+                />
+              </div>
+            </Grupo>
+            <Grupo titulo="Lugares e público" erro={errors.capacity ?? errors.expectedAttendance}>
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  aria-label="Capacidade (lugares)"
+                  placeholder="Capacidade"
+                  value={form.capacity}
+                  onChange={(e) => set('capacity', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  aria-label="Público esperado"
+                  placeholder="Esperado"
+                  value={form.expectedAttendance}
+                  onChange={(e) => set('expectedAttendance', e.target.value)}
+                />
+              </div>
+            </Grupo>
+            <Field label="Produto de referência" hint={'Usado em "faltam cerca de N unidades".'}>
+              <Select
+                aria-label="Produto de referência"
+                value={form.referenceProductId}
+                onValueChange={(v) => set('referenceProductId', v)}
+                options={productOptions}
+              />
             </Field>
-            <Field label="Fim da janela da meta" error={errors.goalWindowEnd}>
-              <Input type="date" value={form.goalWindowEnd} onChange={(e) => set('goalWindowEnd', e.target.value)} />
-            </Field>
-          </div>
-          <Field label="Produto de referência da meta" hint='Usado em "faltam cerca de N unidades".'>
-            <Select
-              aria-label="Produto de referência"
-              value={form.referenceProductId}
-              onValueChange={(v) => set('referenceProductId', v)}
-              options={productOptions}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Capacidade (lugares)" error={errors.capacity}>
-              <Input type="number" min={0} value={form.capacity} onChange={(e) => set('capacity', e.target.value)} />
-            </Field>
-            <Field label="Público esperado" error={errors.expectedAttendance}>
+            <Field label="Local do caixa" error={errors.cashierLocation}>
               <Input
-                type="number"
-                min={0}
-                value={form.expectedAttendance}
-                onChange={(e) => set('expectedAttendance', e.target.value)}
+                value={form.cashierLocation}
+                maxLength={200}
+                onChange={(e) => set('cashierLocation', e.target.value)}
               />
             </Field>
           </div>
-          <Field label="Local do caixa" error={errors.cashierLocation}>
-            <Input value={form.cashierLocation} maxLength={200} onChange={(e) => set('cashierLocation', e.target.value)} />
-          </Field>
-        </CardContent>
-      </Card>
+        </Bloco>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Credenciamento</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
+        <Bloco titulo="Credenciamento">
           <Switch
             checked={form.externalQr}
             onCheckedChange={(v) => set('externalQr', v)}
             label="QR externo exige conferência do documento"
           />
-          <p className="text-caption text-fg-subtle">
+          <p className="corpo text-caption text-fg-subtle">
             Ingressos vindos da Eduzz têm QR Code de outro sistema. Com esta opção ligada, o credenciador precisa
             conferir o documento do titular antes de confirmar a entrada. Desligue apenas se confiar plenamente no QR
             Code externo.
           </p>
-        </CardContent>
-      </Card>
+        </Bloco>
+      </div>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => setForm(toForm(event))}>
@@ -305,9 +352,9 @@ export default function EventSettingsPage() {
   let body;
   if (query.isPending) {
     body = (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando evento">
-        <Skeleton className="h-56 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="grid gap-4 xl:grid-cols-2" aria-busy="true" aria-label="Carregando evento">
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-56 w-full rounded-xl" />
       </div>
     );
   } else if (query.isError) {
@@ -324,7 +371,10 @@ export default function EventSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Evento" description="Dados do evento, dias, janela da meta, produto de referência e local do caixa." />
+      <PageHeader
+        title="Evento"
+        description="Dados do evento, dias, janela da meta, produto de referência e local do caixa."
+      />
       {body}
     </div>
   );

@@ -119,7 +119,7 @@ describe('computador de impressão (agente da estação)', () => {
   }
 
   it('anuncia o computador com o ponto de entrada, pega o trabalho do heartbeat, imprime e informa', async () => {
-    localStorage.setItem('mirante:door-entry-point', 'Portão A');
+    localStorage.setItem('horsepass:door-entry-point', 'Portão A');
     savePrintLabels(true);
     const { calls } = setupAgent({ pending: [JOB_ID] });
     await waitFor(() => expect(calls.results).toHaveLength(1));
@@ -135,7 +135,7 @@ describe('computador de impressão (agente da estação)', () => {
     const { calls } = setupAgent();
     await waitFor(() => expect(calls.heartbeats).toHaveLength(1));
     expect(calls.heartbeats[0]).toEqual({ name: 'Computador do portão' });
-    expect(localStorage.getItem('mirante:print-station-id')).toBe(getStationId());
+    expect(localStorage.getItem('horsepass:print-station-id')).toBe(getStationId());
   });
 
   it('SSE etiqueta:fila: pega o dele e o de "qualquer", ignora o de outro computador e nunca repete o mesmo trabalho', async () => {
@@ -155,7 +155,7 @@ describe('computador de impressão (agente da estação)', () => {
   });
 
   it('várias impressoras: anuncia a impressora e pega o trabalho mandado a outra impressora do mesmo computador', async () => {
-    localStorage.setItem('mirante:door-entry-point', 'Portão A');
+    localStorage.setItem('horsepass:door-entry-point', 'Portão A');
     savePrinterName('QL-820NWB 2');
     savePrintLabels(true);
     const { calls, sse } = setupAgent();
@@ -233,14 +233,14 @@ describe('escolha do computador de destino', () => {
     const list = [station(ST_A, 'Portão A'), station(ST_B, 'Portão B')];
     const none = { stationId: null, printerName: null };
     expect(resolveTarget(null, list)).toEqual(none);
-    localStorage.setItem('mirante:door-entry-point', 'portão b');
+    localStorage.setItem('horsepass:door-entry-point', 'portão b');
     expect(resolveTarget(null, list)).toEqual({ stationId: ST_B, printerName: null });
     expect(resolveTarget(ST_A, list)).toEqual({ stationId: ST_A, printerName: null });
     expect(resolveTarget('any', list)).toEqual(none);
     expect(resolveTarget('66666666-6666-4666-8666-66666666ffff', list)).toEqual({ stationId: ST_B, printerName: null });
     const pool = [{ ...station(ST_A, 'Portão A'), printers: ['Impressora 1', 'Impressora 2'] }];
     expect(resolveTarget(`${ST_A}|Impressora 2`, pool)).toEqual({ stationId: ST_A, printerName: 'Impressora 2' });
-    localStorage.removeItem('mirante:door-entry-point');
+    localStorage.removeItem('horsepass:door-entry-point');
     expect(resolveTarget(`${ST_A}|Impressora 9`, pool)).toEqual(none);
   });
 });
@@ -297,7 +297,7 @@ describe('envio pelo celular', () => {
   };
 
   it('primeiro check-in: manda sozinho (CHECKIN) ao computador do ponto de entrada e mostra a fila; não imprime neste aparelho', async () => {
-    localStorage.setItem('mirante:door-entry-point', 'Portão B');
+    localStorage.setItem('horsepass:door-entry-point', 'Portão B');
     const created = mockPhone();
     renderPhone();
     await waitFor(() => expect(created).toHaveLength(1));
@@ -384,7 +384,7 @@ describe('envio pelo celular', () => {
     await screen.findByTestId('print-target');
     savePrintTarget(ST_A);
     await userEvent.click(screen.getByRole('button', { name: 'Reimprimir etiqueta' }));
-    await waitFor(() => expect(localStorage.getItem('mirante:print-target')).toBe(ST_A));
+    await waitFor(() => expect(localStorage.getItem('horsepass:print-target')).toBe(ST_A));
   });
 });
 

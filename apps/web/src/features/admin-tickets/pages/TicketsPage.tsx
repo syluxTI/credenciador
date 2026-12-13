@@ -1,65 +1,59 @@
-import { EMPTY_VALUE } from '@/lib/format';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
+  CONTRACT_STAGES,
+  CONTRACT_STAGE_LABELS,
   ticketCategoryListResponseSchema,
-  ticketListResponseSchema,
-  type TicketListItem,
-  type TicketSource,
-  type TicketStatus,
 } from '@credenciador/shared';
-import { Ticket as TicketIcon } from 'lucide-react';
+import { Download, Tag, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   Badge,
-  DataTable,
-  EmptyState,
-  ErrorState,
   Button,
   FilterBar,
   PageHeader,
-  Pagination,
   SearchField,
   Select,
-  StatusBadge,
-  type DataTableColumn,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from '@/design-system';
 import { apiFetch } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
-import { formatDay, ORIGIN_LABELS, SOURCE_LABELS } from '../labels';
+import { CustomersPanel } from '@/features/admin-customers/components/CustomersPanel';
+import { REVIEW_OPTIONS } from '@/features/admin-customers/labels';
+import { ContractsPanel } from '@/features/contracts/components/ContractsPanel';
+import { newCustomerPath } from '@/features/customers/paths';
+import { downloadExport } from '@/features/panel/use-period';
+import { TicketsPanel } from '../components/TicketsPanel';
+import { DIGITAL_OPTIONS, SOURCE_OPTIONS, TICKET_STATUS_OPTIONS } from '../labels';
 import { useDebouncedValue } from '../use-debounced-value';
 
-const PAGE_SIZE = 20;
 const ALL = 'all';
+const ABAS = ['participantes', 'ingressos', 'contratos'] as const;
+type Aba = (typeof ABAS)[number];
 
-const STATUS_OPTIONS = [
-  { value: ALL, label: 'Todas as situações' },
-  { value: 'PENDING', label: 'Pendente' },
-  { value: 'VALIDATED', label: 'Validado' },
-  { value: 'REVOKED', label: 'Não autorizado' },
-];
-const SOURCE_OPTIONS = [
-  { value: ALL, label: 'Todas as origens' },
-  { value: 'SPREADSHEET', label: 'Planilha' },
-  { value: 'EDUZZ', label: 'Eduzz' },
-];
-const DIGITAL_OPTIONS = [
-  { value: ALL, label: 'Digital: todos' },
-  { value: 'true', label: 'Com ingresso digital' },
-  { value: 'false', label: 'Sem ingresso digital' },
-];
+const BUSCA: Record<Aba, { label: string; placeholder: string }> = {
+  participantes: { label: 'Buscar participantes', placeholder: 'Nome, CPF/CNPJ ou e-mail' },
+  ingressos: { label: 'Buscar ingressos', placeholder: 'Nome, documento, pedido ou código' },
+  contratos: { label: 'Buscar contratos', placeholder: 'Nº do pedido, cliente ou razão social' },
+};
 
 export default function TicketsPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const importId = searchParams.get('importId') ?? undefined;
+  const abaUrl = searchParams.get('aba');
+  const aba: Aba = ABAS.includes(abaUrl as Aba) ? (abaUrl as Aba) : 'ingressos';
+
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(ALL);
+  const [review, setReview] = useState(ALL);
   const [source, setSource] = useState(ALL);
   const [category, setCategory] = useState(ALL);
   const [digital, setDigital] = useState(ALL);
-  const [page, setPage] = useState(1);
-  const debouncedSearch = useDebouncedValue(search.trim());
+  const [stage, setStage] = useState(ALL);
+  const termo = useDebouncedValue(search.trim());
 
   const event = useQuery({
     queryKey: queryKeys.events.current(),
@@ -70,153 +64,152 @@ export default function TicketsPage() {
     queryKey: queryKeys.events.categories(eventId ?? ''),
     queryFn: ({ signal }) =>
       apiFetch(`/events/${eventId}/categories`, { schema: ticketCategoryListResponseSchema, signal }),
-    enabled: Boolean(eventId),
+    enabled: Boolean(eventId) && aba === 'ingressos',
   });
 
-  const params = {
-    page,
-    pageSize: PAGE_SIZE,
-    search: debouncedSearch || undefined,
-    status: status === ALL ? undefined : (status as TicketStatus),
-    source: source === ALL ? undefined : (source as TicketSource),
-    categoryId: category === ALL ? undefined : category,
-    digital: digital === ALL ? undefined : digital,
-    importId,
-  };
-  const query = useQuery({
-    queryKey: queryKeys.tickets.list(params),
-    queryFn: ({ signal }) => apiFetch('/tickets', { query: params, schema: ticketListResponseSchema, signal }),
-    placeholderData: keepPreviousData,
-  });
-
-  const filtered = Boolean(debouncedSearch) || [status, source, category, digital].some((v) => v !== ALL) || Boolean(importId);
-  const open = (t: TicketListItem) => void navigate(`/painel/ingressos/${t.id}`);
-  const reset = <T,>(setter: (v: T) => void) => (v: T) => {
-    setter(v);
-    setPage(1);
-  };
-
-  const columns: DataTableColumn<TicketListItem>[] = [
-    { key: 'customer', header: 'Titular', cell: (t) => <span className="font-medium">{t.customer.name}</span> },
-    {
-      key: 'document',
-      header: 'Documento',
-      cell: (t) => <span className="font-mono text-label">{t.customer.documentMasked}</span>,
-      hideBelow: 'md',
-    },
-    { key: 'status', header: 'Situação', cell: (t) => <StatusBadge kind="ticket" status={t.status} /> },
-    { key: 'category', header: 'Categoria', cell: (t) => t.category ?? EMPTY_VALUE, hideBelow: 'lg' },
-    { key: 'source', header: 'Origem', cell: (t) => `${SOURCE_LABELS[t.source]} · ${ORIGIN_LABELS[t.origin]}`, hideBelow: 'lg' },
-    {
-      key: 'digital',
-      header: 'Digital',
-      cell: (t) => (t.digitalIssuedAt ? <Badge tone="success">Emitido</Badge> : <Badge tone="neutral">Não emitido</Badge>),
-      hideBelow: 'lg',
-    },
-    {
-      key: 'checkinDays',
-      header: 'Check-ins',
-      cell: (t) =>
-        t.checkinDays.length > 0 ? t.checkinDays.map((day) => formatDay(day)).join(' · ') : EMPTY_VALUE,
-      hideBelow: 'md',
-    },
-  ];
-
-  let body;
-  if (query.isError && !query.data) {
-    body = <ErrorState onRetry={() => void query.refetch()} />;
-  } else if (query.data && query.data.items.length === 0 && !query.isFetching) {
-    body = (
-      <EmptyState
-        icon={<TicketIcon />}
-        title={filtered ? 'Nenhum ingresso encontrado' : 'Ainda não há ingressos'}
-        description={
-          filtered
-            ? 'Tente outro nome, documento, pedido ou código, ou limpe os filtros.'
-            : 'Os ingressos aparecem aqui depois que você importa uma planilha.'
-        }
-      />
+  const trocarAba = (valor: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (valor === 'ingressos') next.delete('aba');
+        else next.set('aba', valor);
+        return next;
+      },
+      { replace: true },
     );
-  } else {
-    body = (
-      <>
-        <DataTable
-          caption="Ingressos"
-          columns={columns}
-          rows={query.data?.items ?? []}
-          rowKey={(t) => t.id}
-          loading={query.isPending}
-          onRowClick={open}
-          mobileCard={(t) => (
-            <div className="flex flex-col items-start gap-1.5">
-              <span className="font-medium text-fg">{t.customer.name}</span>
-              <span className="font-mono text-label text-fg-muted">{t.customer.documentMasked}</span>
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge kind="ticket" status={t.status} />
-                <span className="text-label text-fg-muted">
-                  {SOURCE_LABELS[t.source]}
-                  {t.category ? ` · ${t.category}` : ''}
-                </span>
-              </div>
-            </div>
-          )}
-        />
-        {query.data ? (
-          <Pagination
-            page={query.data.page}
-            totalPages={query.data.totalPages}
-            total={query.data.total}
-            onPageChange={setPage}
-          />
-        ) : null}
-      </>
-    );
-  }
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Ingressos" description="Todos os ingressos do evento, com situação e origem." />
-      <FilterBar>
-        <SearchField
-          value={search}
-          onChange={reset(setSearch)}
-          placeholder="Nome, documento, pedido ou código"
-          label="Buscar ingressos"
-          loading={query.isFetching}
-        />
-        <Select aria-label="Situação" value={status} onValueChange={reset(setStatus)} options={STATUS_OPTIONS} />
-        <Select aria-label="Origem" value={source} onValueChange={reset(setSource)} options={SOURCE_OPTIONS} />
-        <Select
-          aria-label="Categoria"
-          value={category}
-          onValueChange={reset(setCategory)}
-          options={[
-            { value: ALL, label: 'Todas as categorias' },
-            ...(categories.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.name} (${c.ticketCount})` })),
-          ]}
-        />
-        <Select aria-label="Ingresso digital" value={digital} onValueChange={reset(setDigital)} options={DIGITAL_OPTIONS} />
-      </FilterBar>
-      {importId ? (
-        <div className="flex items-center gap-2 text-label text-fg-muted">
-          <Badge tone="info">Filtrando por uma importação</Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSearchParams((prev) => {
-                const next = new URLSearchParams(prev);
-                next.delete('importId');
-                return next;
-              });
-              setPage(1);
-            }}
-          >
-            Remover filtro
-          </Button>
-        </div>
-      ) : null}
-      {body}
+      <PageHeader
+        title="Ingressos"
+        description="Participantes, ingressos e contratos do evento em um lugar só."
+        actions={
+          aba === 'contratos' ? (
+            <Button variant="secondary" leftIcon={<Download />} onClick={() => downloadExport('contract-data', 'ALL')}>
+              Exportar dados de contrato
+            </Button>
+          ) : aba === 'participantes' ? (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="secondary" size="md" leftIcon={<Tag aria-hidden="true" />}>
+                <Link to="/painel/participantes/novo-por-area" data-testid="new-area-participant">
+                  Adicionar por nome e área
+                </Link>
+              </Button>
+              <Button asChild variant="primary" size="md" leftIcon={<UserPlus aria-hidden="true" />}>
+                <Link
+                  to={newCustomerPath({ back: '/painel/ingressos?aba=participantes', next: '/painel/participantes/:customerId' })}
+                  data-testid="new-customer"
+                >
+                  Novo participante
+                </Link>
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
+
+      <Tabs value={aba} onValueChange={trocarAba}>
+        <TabsList aria-label="O que mostrar">
+          <TabsTrigger value="participantes">Participantes</TabsTrigger>
+          <TabsTrigger value="ingressos">Ingressos</TabsTrigger>
+          <TabsTrigger value="contratos">Contratos</TabsTrigger>
+        </TabsList>
+
+        <FilterBar>
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            placeholder={BUSCA[aba].placeholder}
+            label={BUSCA[aba].label}
+          />
+          {aba === 'contratos' ? (
+            <Select
+              aria-label="Etapa do contrato"
+              value={stage}
+              onValueChange={setStage}
+              options={[
+                { value: ALL, label: 'Todas as etapas' },
+                ...CONTRACT_STAGES.map((value) => ({ value, label: CONTRACT_STAGE_LABELS[value] })),
+              ]}
+            />
+          ) : (
+            <Select
+              aria-label="Situação do ingresso"
+              value={status}
+              onValueChange={setStatus}
+              options={TICKET_STATUS_OPTIONS}
+            />
+          )}
+          {aba === 'participantes' ? (
+            <Select
+              aria-label="Situação do cadastro"
+              value={review}
+              onValueChange={setReview}
+              options={REVIEW_OPTIONS}
+            />
+          ) : null}
+          {aba === 'ingressos' ? (
+            <>
+              <Select aria-label="Origem" value={source} onValueChange={setSource} options={SOURCE_OPTIONS} />
+              <Select
+                aria-label="Categoria"
+                value={category}
+                onValueChange={setCategory}
+                options={[
+                  { value: ALL, label: 'Todas as categorias' },
+                  ...(categories.data?.items ?? []).map((c) => ({
+                    value: c.id,
+                    label: `${c.name} (${c.ticketCount})`,
+                  })),
+                ]}
+              />
+              <Select
+                aria-label="Ingresso digital"
+                value={digital}
+                onValueChange={setDigital}
+                options={DIGITAL_OPTIONS}
+              />
+            </>
+          ) : null}
+        </FilterBar>
+
+        {importId ? (
+          <div className="mt-3 flex items-center gap-2 text-label text-fg-muted">
+            <Badge tone="info">Filtrando por uma importação</Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.delete('importId');
+                  return next;
+                })
+              }
+            >
+              Remover filtro
+            </Button>
+          </div>
+        ) : null}
+
+        <TabsContent value="participantes">
+          <CustomersPanel search={termo} status={status} review={review} importId={importId} />
+        </TabsContent>
+        <TabsContent value="ingressos">
+          <TicketsPanel
+            search={termo}
+            status={status}
+            source={source}
+            category={category}
+            digital={digital}
+            importId={importId}
+          />
+        </TabsContent>
+        <TabsContent value="contratos">
+          <ContractsPanel search={termo} stage={stage} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

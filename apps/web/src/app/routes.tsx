@@ -4,6 +4,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { NotFoundPage, ErrorPage } from './ErrorPage';
 import { AppLayout, FullScreenLayout, PanelLayout, PublicLayout } from './layouts';
 import { RequireRoles } from './guards';
+import { ParaParticipantes } from './redirects';
 import { RootLayout } from './RootLayout';
 
 type PageModule = { default: ComponentType };
@@ -17,7 +18,7 @@ const page = (load: () => Promise<PageModule>): Pick<RouteObject, 'lazy'> => ({
 const ORDER_ROLES = [...ROLE_GROUPS.SALES, ...ROLE_GROUPS.CASHIER_DESK] as const;
 
 /**
- * Rotas do Mirante (docs/mirante/README.md §4). Cada fatia substitui o arquivo da própria página; os caminhos,
+ * Rotas do HorsePass (docs/mirante/README.md §4). Cada fatia substitui o arquivo da própria página; os caminhos,
  * as guardas por grupo de perfis e os layouts são da fundação. O backend é quem autoriza de fato.
  */
 export const appRoutes: RouteObject[] = [
@@ -76,7 +77,6 @@ export const appRoutes: RouteObject[] = [
               { path: 'cardapio', ...page(() => import('@/features/catalog/pages/CatalogPage')) },
               { path: 'ranking', ...page(() => import('@/features/ranking/pages/RankingPage')) },
               { path: 'atena', ...page(() => import('@/features/assistant/pages/AssistantPage')) },
-              { path: 'avisos', ...page(() => import('@/features/notices/pages/NoticesPage')) },
               { path: 'cronograma', ...page(() => import('@/features/schedule/pages/SchedulePage')) },
               { path: 'perfil', ...page(() => import('@/features/profile/pages/ProfilePage')) },
             ],
@@ -186,42 +186,24 @@ export const appRoutes: RouteObject[] = [
               // LEADER (REPORTS/APPROVERS) só abre vendas e aprovações; o resto é ADMIN.
               { path: 'vendas', ...page(() => import('@/features/panel/pages/SalesReportPage')) },
               {
-                path: 'aprovacoes',
-                ...page(() => import('@/features/approvals/pages/ApprovalsPage')),
-              },
-              {
                 element: <RequireRoles group="ADMIN" />,
                 children: [
                   { index: true, ...page(() => import('@/features/panel/pages/OverviewPage')) },
                   {
                     path: 'credenciamento',
-                    ...page(() => import('@/features/panel/pages/CheckinReportPage')),
+                    ...page(() => import('@/features/panel/pages/CheckinPage')),
                   },
-                  { path: 'financeiro', ...page(() => import('@/features/finance/pages/FinancePage')) },
-                  { path: 'contratos', ...page(() => import('@/features/contracts/pages/ContractsPage')) },
                   { path: 'equipe', ...page(() => import('@/features/team/pages/TeamPage')) },
                   { path: 'equipe/nova', ...page(() => import('@/features/team/pages/NewStaffPage')) },
                   { path: 'equipe/:userId', ...page(() => import('@/features/team/pages/StaffPage')) },
                   { path: 'cardapio', ...page(() => import('@/features/catalog/pages/ProductsAdminPage')) },
                   {
-                    path: 'comunicados',
-                    ...page(() => import('@/features/announcements/pages/AnnouncementsPage')),
-                  },
-                  { path: 'meta', ...page(() => import('@/features/goal/pages/MilestonesAdminPage')) },
-                  {
                     path: 'cronograma',
                     ...page(() => import('@/features/schedule/pages/ScheduleAdminPage')),
                   },
-                  {
-                    path: 'mensagens',
-                    ...page(() => import('@/features/whatsapp/pages/TemplatesAdminPage')),
-                  },
                   { path: 'atena', ...page(() => import('@/features/assistant/pages/KnowledgeAdminPage')) },
                   { path: 'evento', ...page(() => import('@/features/admin-event/pages/EventSettingsPage')) },
-                  {
-                    path: 'participantes',
-                    ...page(() => import('@/features/admin-customers/pages/CustomersPage')),
-                  },
+                  { path: 'participantes', element: <ParaParticipantes /> },
                   {
                     path: 'participantes/novo-por-area',
                     ...page(() => import('@/features/admin-customers/pages/NewAreaParticipantPage')),
@@ -243,14 +225,6 @@ export const appRoutes: RouteObject[] = [
                   {
                     path: 'importacoes/:importId',
                     ...page(() => import('@/features/admin-imports/pages/ImportDetailPage')),
-                  },
-                  {
-                    path: 'credenciamentos',
-                    ...page(() => import('@/features/admin-validations/pages/ValidationsPage')),
-                  },
-                  {
-                    path: 'etiquetas',
-                    ...page(() => import('@/features/admin-badge-labels/pages/BadgeLabelsPage')),
                   },
                   { path: 'auditoria', ...page(() => import('@/features/admin-audit/pages/AuditPage')) },
                 ],

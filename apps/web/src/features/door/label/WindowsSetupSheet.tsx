@@ -5,7 +5,7 @@ import { downloadWindowsLauncher, LAUNCHER_FILE_NAME, LAUNCHER_PROFILE_DIR } fro
 
 /** Passo a passo do computador do portão: driver da Brother (o mesmo do P-touch Editor), papel, padrão e Chrome. */
 export function WindowsSetupSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  // --user-data-dir: um Chrome separado, só do Mirante. Sem ele, se outro Chrome já estiver aberto (até em segundo
+  // --user-data-dir: um Chrome separado, só do HorsePass. Sem ele, se outro Chrome já estiver aberto (até em segundo
   // plano, perto do relógio), o atalho só abre uma janela nele e o --kiosk-printing é ignorado: a janela de impressão
   // aparece pedindo confirmação.
   const flags = `--user-data-dir=${LAUNCHER_PROFILE_DIR} --kiosk-printing --app=${typeof window === 'undefined' ? '' : window.location.origin}/credenciamento/impressao`;
@@ -23,7 +23,7 @@ export function WindowsSetupSheet({ open, onOpenChange }: { open: boolean; onOpe
       open={open}
       onOpenChange={onOpenChange}
       title="Configurar as impressoras no Windows"
-      description="Faça uma vez em cada computador do portão. O atalho do Mirante instala o driver da Brother e reconhece as impressoras."
+      description="Faça uma vez em cada computador do portão. O atalho do HorsePass instala o driver da Brother e reconhece as impressoras."
     >
       <ol className="grid list-decimal gap-3 pl-5 text-body" data-testid="windows-setup">
         <li>
@@ -32,7 +32,7 @@ export function WindowsSetupSheet({ open, onOpenChange }: { open: boolean; onOpe
         </li>
         <li>Se a luz do botão Editor Lite estiver acesa, segure o botão até ela apagar. Acesa, o Windows vê a impressora como pendrive.</li>
         <li>
-          Baixe o atalho do Mirante e salve na área de trabalho deste computador:
+          Baixe o atalho do HorsePass e salve na área de trabalho deste computador:
           <Button
             size="sm"
             variant="primary"
@@ -47,12 +47,12 @@ export function WindowsSetupSheet({ open, onOpenChange }: { open: boolean; onOpe
             Abra o arquivo {LAUNCHER_FILE_NAME} com dois cliques. Se o Windows avisar que protegeu o computador, toque em
             "Mais informações" e "Executar assim mesmo". Na primeira vez ele pede permissão de administrador ("Sim") para
             instalar o driver oficial da Brother, baixado de support.brother.com, e acertar as impressoras. Depois abre um
-            Chrome separado, só do Mirante. Para abrir sozinho ao ligar o computador, copie o arquivo para a pasta que abre
+            Chrome separado, só do HorsePass. Para abrir sozinho ao ligar o computador, copie o arquivo para a pasta que abre
             com Windows + R, digitando shell:startup.
           </span>
         </li>
         <li>
-          Abra sempre pelo atalho do Mirante. Na primeira vez esse Chrome vem vazio: entre como credenciador. Ele abre direto em
+          Abra sempre pelo atalho do HorsePass. Na primeira vez esse Chrome vem vazio: entre como credenciador. Ele abre direto em
           "Computador de impressão".
         </li>
         <li>
@@ -61,10 +61,10 @@ export function WindowsSetupSheet({ open, onOpenChange }: { open: boolean; onOpe
         </li>
         <li>
           Em "Impressoras deste computador" aparecem as impressoras ligadas, já como Impressora 1, 2 e 3. Toque em
-          "Testar" em cada uma: o Mirante descobre o rolo colocado e a etiqueta de teste sai. Cole o nome em cada
+          "Testar" em cada uma: o HorsePass descobre o rolo colocado e a etiqueta de teste sai. Cole o nome em cada
           impressora: o celular avisa em qual a etiqueta saiu.
         </li>
-        <li>Ligou outra impressora depois? Feche o Mirante e abra de novo pelo atalho.</li>
+        <li>Ligou outra impressora depois? Feche o HorsePass e abra de novo pelo atalho.</li>
       </ol>
       <p className="mt-4 text-label text-fg-muted">
         Impressora "Desligada" ou que recusa o teste: confira o cabo, o rolo, a tampa e se a luz não está vermelha. As

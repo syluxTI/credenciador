@@ -4,7 +4,6 @@ import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-route
 import { notify } from '@/design-system';
 import { clearSession, useSession } from '@/features/auth/session';
 import { PrintStationAgent } from '@/features/door/label/print-station';
-import { AnnouncementPopups } from '@/features/notices/AnnouncementPopups';
 import { PushInvite } from '@/features/pwa/PushInvite';
 import { InstallInvite } from '@/features/pwa/InstallInvite';
 import { usePushOwnerSync } from '@/features/pwa/use-push-subscription';
@@ -56,7 +55,6 @@ export function RootLayout() {
       <ScrollRestoration />
       <InstallInvite />
       {user ? <PushInvite /> : null}
-      <AnnouncementPopups />
     </SseProvider>
   );
 }

@@ -5,13 +5,14 @@ import { renderApp } from '@/test/render';
 import { LOADING_MIN_MS, WELCOME_DURATION_MS } from './pages/WelcomePage';
 
 describe('Abertura (Main)', () => {
-  it('mostra marca, chamada, datas do evento e o botão Entrar', async () => {
+  it('mostra marca, display, chamada, datas do evento e o botão Entrar', async () => {
     renderApp({ route: '/', session: null });
-    expect(await screen.findByRole('heading', { name: 'Mirante' })).toBeInTheDocument();
-    expect(screen.getByText('CLAREZA É SUPERPODER')).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'HorsePass' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Passe livre.' })).toBeInTheDocument();
+    expect(screen.getByText('Credenciamento ao vivo')).toBeInTheDocument();
     expect(screen.getByText('De onde a gente enxerga o evento inteiro, ao vivo.')).toBeInTheDocument();
     expect(await screen.findByText('5 e 6 de dezembro')).toBeInTheDocument();
-    expect(screen.getByAltText('Atena, a coruja do Mirante')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   });
 });
 

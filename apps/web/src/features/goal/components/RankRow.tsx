@@ -5,9 +5,9 @@ import { entryValue, productsLabel } from '../format';
 import { PersonPhoto } from './PersonPhoto';
 
 const MEDAL: Record<number, { bg: string; fg: string }> = {
-  1: { bg: '#ffcd01', fg: '#1d1d1b' },
-  2: { bg: '#c9c9c9', fg: '#1d1d1b' },
-  3: { bg: '#ef8219', fg: '#1d1d1b' },
+  1: { bg: 'var(--fg)', fg: 'var(--canvas)' },
+  2: { bg: 'var(--t62)', fg: 'var(--canvas)' },
+  3: { bg: 'var(--t30)', fg: 'var(--canvas)' },
 };
 
 /** Linha do ranking com a foto da pessoa (mesmo desenho do RankingRow do design system). */

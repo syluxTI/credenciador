@@ -17,7 +17,7 @@ export interface SheetProps {
   footer?: ReactNode;
 }
 
-/** Folha inferior no mobile; painel lateral (direita) a partir de md. Sólida, sem blur. */
+/** Folha inferior no mobile; painel lateral (direita) a partir de md. Vidro com blur (DS §05-06). */
 export function Sheet({ open, onOpenChange, title, description, children, footer }: SheetProps) {
   const desktop = useMediaQuery('(min-width: 768px)');
   const hidden = desktop ? { x: '110%', y: 0 } : { x: 0, y: '100%' };
@@ -29,7 +29,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
             <Dialog.Portal forceMount>
               <Dialog.Overlay asChild forceMount>
                 <m.div
-                  className="fixed inset-0 z-(--z-overlay) bg-overlay"
+                  className="fixed inset-0 z-(--z-overlay) bg-overlay backdrop-blur-[18px]"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -39,8 +39,8 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
               <Dialog.Content asChild forceMount {...(description ? {} : { 'aria-describedby': undefined })}>
                 <m.div
                   className={cn(
-                    'glass-float fixed inset-x-0 bottom-0 z-(--z-modal) flex max-h-[88dvh] flex-col rounded-t-3xl outline-none',
-                    'md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[28rem] md:rounded-3xl',
+                    'glass-float fixed inset-x-0 bottom-0 z-(--z-modal) flex max-h-[88svh] flex-col rounded-t-2xl outline-none',
+                    'md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[28rem] md:rounded-2xl',
                   )}
                   initial={hidden}
                   animate={{ x: 0, y: 0 }}
@@ -49,7 +49,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                 >
                   <div
                     aria-hidden="true"
-                    className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line-strong md:hidden"
+                    className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line-strong md:hidden"
                   />
                   <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
                     <div className="min-w-0">

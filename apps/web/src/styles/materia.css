@@ -1,0 +1,86 @@
+/*
+ * Matéria dos controles: o vidro-lente de exemplos/button e exemplos/modal, e a fusão
+ * líquida de exemplos/range, reescritos em Ink/Paper e ligados aos tokens do tema.
+ *
+ * A lente é feita só com sombras internas e dois pseudo-elementos, como no exemplo original:
+ * duas quinas claras opostas, um anel interno desfocado e um brilho diagonal por cima.
+ */
+
+/* Vidro-lente: a superfície tocável dos exemplos. Use com um raio de pílula ou círculo. */
+@utility lente {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  background-color: color-mix(in srgb, var(--fg) 4%, transparent);
+  backdrop-filter: blur(6px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(6px) saturate(var(--glass-sat));
+  box-shadow:
+    inset 2px -2px 1px -1px color-mix(in srgb, var(--fg) 55%, transparent),
+    inset -2px 2px 1px -1px color-mix(in srgb, var(--fg) 55%, transparent),
+    inset 6px -6px 1px -6px color-mix(in srgb, var(--fg) 30%, transparent),
+    inset -6px 6px 1px -6px color-mix(in srgb, var(--fg) 30%, transparent),
+    inset 0 0 2px color-mix(in srgb, var(--canvas) 70%, transparent),
+    0 4px 14px color-mix(in srgb, #000 28%, transparent);
+}
+
+/* Brilho diagonal e anel interno: os ::before/::after do exemplo, como elementos próprios. */
+@utility lente-brilho {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  filter: blur(7px);
+  background: linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fg) 45%, transparent) 0%,
+    transparent 18%,
+    transparent 82%,
+    color-mix(in srgb, var(--fg) 45%, transparent) 100%
+  );
+}
+
+@utility lente-anel {
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+  filter: blur(1px);
+}
+
+/*
+ * Hover do DS: scale 1.04-1.05 com brilho de 30-50px na cor a 25-30%.
+ * Sai de cena sem ponteiro e com movimento reduzido (ver base.css).
+ */
+@utility lente-hover {
+  transition:
+    transform var(--duration-slow) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+/* Preenchimento vertical invertido: a alternativa de hover do botão primário no DS. */
+@utility preenche {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--fg);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--duration-slow) var(--ease-standard);
+}
+
+/* Fusão líquida do controle de faixa: o filtro #hp-goo age no trilho inteiro. */
+@utility liquido {
+  filter: url(#hp-goo);
+}
+
+/* Refração de borda nos controles de vidro (não usar atrás de texto corrido). */
+@utility refracao {
+  backdrop-filter: url(#hp-lente) blur(6px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(6px) saturate(var(--glass-sat));
+}

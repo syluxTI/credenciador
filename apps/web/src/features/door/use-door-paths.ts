@@ -21,7 +21,7 @@ export function useEventTimeZone(): string {
   return useCurrentEvent().data?.timezone ?? DEFAULT_TIMEZONE;
 }
 
-const ENTRY_POINT_KEY = 'mirante:door-entry-point';
+const ENTRY_POINT_KEY = 'horsepass:door-entry-point';
 
 /** Ponto de entrada lembrado neste aparelho (conveniência por pessoa; nunca decide nada). */
 export function loadEntryPoint(): string {

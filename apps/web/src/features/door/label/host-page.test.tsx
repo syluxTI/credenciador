@@ -49,19 +49,19 @@ beforeEach(() => {
 
 describe('registro local do host', () => {
   it('guarda por dia, atualiza pelo id e apaga dias antigos', () => {
-    localStorage.setItem('mirante:print-log:2000-01-01', '[]');
+    localStorage.setItem('horsepass:print-log:2000-01-01', '[]');
     recordHostPrint(entry('a', { ok: false }));
     recordHostPrint(entry('a'));
     recordHostPrint(entry('b'));
     const stored = loadHostLog();
     expect(stored.map((e) => e.id)).toEqual(['a', 'b']);
     expect(stored[0]!.ok).toBe(true);
-    expect(localStorage.getItem('mirante:print-log:2000-01-01')).toBeNull();
-    expect(localStorage.getItem(`mirante:print-log:${dayKey()}`)).not.toContain('qr');
+    expect(localStorage.getItem('horsepass:print-log:2000-01-01')).toBeNull();
+    expect(localStorage.getItem(`horsepass:print-log:${dayKey()}`)).not.toContain('qr');
   });
 
   it('ignora conteúdo corrompido', () => {
-    localStorage.setItem(`mirante:print-log:${dayKey()}`, '{ruim');
+    localStorage.setItem(`horsepass:print-log:${dayKey()}`, '{ruim');
     expect(loadHostLog()).toEqual([]);
   });
 });
@@ -84,12 +84,12 @@ describe('página do computador de impressão', () => {
     const ligar = screen.getByRole('button', { name: 'Usar este computador como host de impressão' });
     expect(ligar).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Nome deste computador'), 'Portão C{Enter}');
-    expect(localStorage.getItem('mirante:print-labels')).toBe('on');
-    expect(localStorage.getItem('mirante:door-entry-point')).toBe('Portão C');
+    expect(localStorage.getItem('horsepass:print-labels')).toBe('on');
+    expect(localStorage.getItem('horsepass:door-entry-point')).toBe('Portão C');
     await waitFor(() => expect(screen.getByTestId('host-status')).toHaveAttribute('data-state', 'ready'));
     expect(screen.getByText('Pronto para imprimir')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('host-off'));
-    expect(localStorage.getItem('mirante:print-labels')).toBe('off');
+    expect(localStorage.getItem('horsepass:print-labels')).toBe('off');
     expect(screen.getByTestId('host-status')).toHaveAttribute('data-state', 'off');
   });
 
@@ -112,7 +112,7 @@ describe('página do computador de impressão', () => {
       session: 'CREDENTIALER',
     });
     expect(await screen.findByTestId('host-printer')).toHaveTextContent('Impressora deste Chrome: QL-820NWB 2');
-    expect(localStorage.getItem('mirante:print-printer')).toBe('QL-820NWB 2');
+    expect(localStorage.getItem('horsepass:print-printer')).toBe('QL-820NWB 2');
     expect(screen.getByLabelText('Nome deste computador')).toHaveValue('Portão A');
     await userEvent.click(screen.getByRole('button', { name: 'Usar este computador como host de impressão' }));
     await waitFor(() => expect(bodies).toContainEqual({ name: 'Portão A', printer: 'QL-820NWB 2' }));
@@ -120,7 +120,7 @@ describe('página do computador de impressão', () => {
   });
 
   it('nome já salvo no aparelho não é trocado pelo do atalho', async () => {
-    localStorage.setItem('mirante:door-entry-point', 'Portão B');
+    localStorage.setItem('horsepass:door-entry-point', 'Portão B');
     savePrintLabels(false);
     mockHeartbeat();
     renderApp({ route: '/credenciamento/impressao?impressora=QL-810W&computador=Outro', session: 'CREDENTIALER' });
@@ -188,7 +188,7 @@ describe('página do computador de impressão', () => {
     const input = screen.getByLabelText('Trocar o nome (ponto de entrada)');
     await userEvent.type(input, 'Portão B');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar nome' }));
-    expect(localStorage.getItem('mirante:door-entry-point')).toBe('Portão B');
+    expect(localStorage.getItem('horsepass:door-entry-point')).toBe('Portão B');
     // anuncia na hora (sem esperar o ciclo) e mostra o nome confirmado pelo servidor
     await waitFor(() => expect(names.at(-1)).toBe('Portão B'));
     await waitFor(() => expect(screen.getByTestId('host-name')).toHaveTextContent('Portão B'));
@@ -207,7 +207,7 @@ describe('página do computador de impressão', () => {
     savePrintLabels(true);
     mockHeartbeat();
     const view = renderApp({ route: '/credenciamento/impressao', session: 'CREDENTIALER' });
-    expect(await screen.findByTestId('pool-agent-missing')).toHaveTextContent('Mirante-Impressao.cmd');
+    expect(await screen.findByTestId('pool-agent-missing')).toHaveTextContent('HorsePass-Impressao.cmd');
     view.unmount();
 
     resetPoolForTests();

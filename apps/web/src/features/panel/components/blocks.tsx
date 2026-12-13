@@ -6,7 +6,7 @@ export function Indicator({ label, value, hint, gold = false }: { label: string;
   return (
     <div
       className={cn('flex flex-col gap-1.5 rounded-2xl border p-5', gold ? 'border-transparent' : 'border-line bg-surface')}
-      style={gold ? { backgroundColor: '#ffcd01', color: '#1d1d1b' } : undefined}
+      style={gold ? { backgroundColor: 'var(--fg)', color: 'var(--canvas)' } : undefined}
     >
       <span className={cn('text-label', gold ? '' : 'text-fg-muted')}>{label}</span>
       <span className="text-[28px] font-extrabold leading-tight tabular-nums">{value}</span>

@@ -1,6 +1,7 @@
-// Barrel público do design system "Mirante". Telas importam apenas daqui: '@/design-system'.
+// Barrel público do design system do HorsePass. Telas importam apenas daqui: '@/design-system'.
 export { cn } from './utils/cn';
 export { MotionRoot } from './utils/MotionRoot';
+export { SvgFilters } from './utils/SvgFilters';
 export { SPRING } from './utils/motion-tokens';
 
 export { Button, type ButtonProps } from './actions/Button';
@@ -10,6 +11,7 @@ export { Fab, type FabProps } from './actions/Fab';
 export { Field, type FieldProps } from './forms/Field';
 export { useFieldControl, type FieldControlProps } from './forms/field-context';
 export { Input, Textarea, type InputProps, type TextareaProps } from './forms/Input';
+export { Range, type RangeProps } from './forms/Range';
 export { PasswordInput, type PasswordInputProps } from './forms/PasswordInput';
 export { DocumentInput, type DocumentInputProps } from './forms/DocumentInput';
 export { OtpInput, type OtpInputProps } from './forms/OtpInput';
@@ -74,22 +76,33 @@ export { KeyValue, type KeyValueProps } from './data/KeyValue';
 export { ProgressRing, type ProgressRingProps } from './data/ProgressRing';
 export { Stepper, type StepperProps } from './data/Stepper';
 
-// Mirante: componentes e ícones próprios da identidade.
+// HorsePass: componentes e ícones próprios da identidade.
 export {
   EnergyBar,
   type EnergyBarProps,
   type EnergyMilestone,
-} from './mirante/EnergyBar';
-export { MilestoneList, type MilestoneListProps } from './mirante/MilestoneList';
-export { HeroValue, type HeroValueProps } from './mirante/HeroValue';
-export { RankingRow, type RankingRowProps } from './mirante/RankingRow';
-export { HourBars, type HourBarsProps } from './mirante/HourBars';
-export { OwlTile, type OwlTileProps, type OwlTileSize } from './mirante/OwlTile';
-export { MiranteBottomBar, type MiranteBottomBarProps, type BottomBarItem } from './mirante/MiranteBottomBar';
-export { TicketSeal, type TicketSealProps } from './mirante/TicketSeal';
-export { StatusPill, type StatusPillProps, type StatusPillTone } from './mirante/StatusPill';
-export { ExperienceLoader, ASTERISK_POINTS, type ExperienceLoaderProps } from './mirante/ExperienceLoader';
-export { LivePulse, type LivePulseProps } from './mirante/LivePulse';
-export { BrandLogo, ProductLogo, type BrandName, type ProductName } from './mirante/logos';
-export * from './mirante/icons';
+} from './identidade/EnergyBar';
+export { MilestoneList, type MilestoneListProps } from './identidade/MilestoneList';
+export { HeroValue, type HeroValueProps } from './identidade/HeroValue';
+export { RankingRow, type RankingRowProps } from './identidade/RankingRow';
+export { HourBars, type HourBarsProps } from './identidade/HourBars';
+export { OwlTile, type OwlTileProps, type OwlTileSize } from './identidade/OwlTile';
+export { HorsePassBottomBar, type HorsePassBottomBarProps, type BottomBarItem } from './identidade/HorsePassBottomBar';
+export { TicketSeal, type TicketSealProps } from './identidade/TicketSeal';
+export { StatusPill, type StatusPillProps, type StatusPillTone } from './identidade/StatusPill';
+export { ExperienceLoader, type ExperienceLoaderProps } from './identidade/ExperienceLoader';
+export {
+  Logo,
+  Wordmark,
+  Glifo,
+  BrandLoader,
+  LOGO_PNG,
+  LOGO_RAZAO,
+  type LogoProps,
+  type WordmarkProps,
+  type BrandLoaderProps,
+} from './identidade/marca';
+export { LivePulse, type LivePulseProps } from './identidade/LivePulse';
+export { BrandLogo, ProductLogo, type BrandName, type ProductName } from './identidade/logos';
+export * from './identidade/icons';
 export { AVATAR_COLORS, avatarColor } from './data/Avatar';

@@ -25,7 +25,7 @@ export function BadgeLabelView({ name, tier, category, area, qrPayload }: BadgeL
     if (!boxEl || !textEl) return;
     // O texto do nome é escrito aqui (e não pelo React): nomes que não cabem em 3 linhas nem a 6,5 pt são abreviados.
     fitNameText(boxEl, textEl, name);
-    // A Sora pode terminar de carregar depois da primeira medida: mede de novo (antes da impressão, que espera a fonte).
+    // A Inter pode terminar de carregar depois da primeira medida: mede de novo (antes da impressão, que espera a fonte).
     let active = true;
     void document.fonts?.ready.then(() => {
       if (active) fitNameText(boxEl, textEl, name);

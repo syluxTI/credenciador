@@ -157,11 +157,12 @@ export default function ScannerPage({ createReader }: ScannerPageProps = {}) {
         </p>
       </div>
 
-      <Button variant="secondary" size="xl" fullWidth leftIcon={<Search aria-hidden="true" />} onClick={goSearch}>
+      {/* Ação principal da porta: o vidro-lente de exemplos/button sobre o fundo Ink. */}
+      <Button variant="glass" size="xl" fullWidth leftIcon={<Search aria-hidden="true" />} onClick={goSearch}>
         Buscar por nome ou CPF
       </Button>
       <Button
-        variant="secondary"
+        variant="glass"
         size="lg"
         fullWidth
         leftIcon={<List aria-hidden="true" />}

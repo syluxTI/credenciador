@@ -39,7 +39,7 @@ export function Switch({
         onCheckedChange={onCheckedChange}
         className="relative h-8 w-14 shrink-0 rounded-full bg-line-control transition-colors duration-(--duration-base) ease-standard data-[state=checked]:bg-brand disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
       >
-        <SwitchPrimitive.Thumb className="block size-6 translate-x-1 rounded-full bg-white shadow-sm transition-transform duration-(--duration-base) ease-standard data-[state=checked]:translate-x-7" />
+        <SwitchPrimitive.Thumb className="block size-6 translate-x-1 rounded-full bg-(--canvas) shadow-sm transition-transform duration-(--duration-base) ease-standard data-[state=checked]:translate-x-7" />
       </SwitchPrimitive.Root>
     </div>
   );

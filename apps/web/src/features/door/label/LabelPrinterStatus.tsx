@@ -6,7 +6,7 @@ import { PrintTargetPicker } from './PrintTargetPicker';
 import { useTestPrint } from './test-label';
 import { WindowsSetupSheet } from './WindowsSetupSheet';
 
-const ON_TEXT = 'Impressão automática ligada neste computador (Chrome com --kiosk-printing aberto pelo atalho do Mirante).';
+const ON_TEXT = 'Impressão automática ligada neste computador (Chrome com --kiosk-printing aberto pelo atalho do HorsePass).';
 const OFF_TEXT = 'Este aparelho não imprime etiquetas. As impressoras Brother QL ficam no computador do portão.';
 
 /** Opção por aparelho + texto do modo + resultado da última impressão (o navegador não detecta a impressora). */

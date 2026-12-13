@@ -18,7 +18,7 @@ export function OrderTimeline({ order }: { order: OrderDetail }) {
                 style={
                   step.done
                     ? { backgroundColor: 'var(--ok)', color: 'var(--text-on-brand)' }
-                    : { borderColor: current ? 'var(--color-orange)' : 'var(--ln)' }
+                    : { borderColor: current ? 'var(--fg)' : 'var(--line)' }
                 }
               >
                 {step.done ? <IconCheck size={14} strokeWidth={3} /> : null}

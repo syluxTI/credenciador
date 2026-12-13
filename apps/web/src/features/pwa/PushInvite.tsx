@@ -57,7 +57,7 @@ export function PushInvite() {
         if (!next) dismiss();
       }}
       title="Ativar notificações"
-      description="Receba avisos e comunicados da equipe na hora, mesmo com o app fechado."
+      description="Receba os alertas da operação na hora, mesmo com o app fechado."
       footer={
         <div className="flex flex-col gap-2">
           <Button variant="brand" onClick={activate} disabled={busy}>

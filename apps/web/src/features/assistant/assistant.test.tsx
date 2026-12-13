@@ -22,7 +22,7 @@ const msg = (id: string, role: 'USER' | 'ASSISTANT', content: string) => ({
   createdAt: '2026-11-20T15:00:00.000Z',
 });
 
-describe('Atena', () => {
+describe('b.ia', () => {
   it('pergunta por sugestão, mostra a pergunta na hora e a resposta', async () => {
     let asked: unknown = null;
     let current = state();
@@ -49,23 +49,23 @@ describe('Atena', () => {
       ),
     );
     renderApp({ route: '/atena', session: 'SELLER' });
-    const input = await screen.findByLabelText('Pergunta para a Atena');
+    const input = await screen.findByLabelText('Pergunta para a b.ia');
     await waitFor(() => expect(input).toBeEnabled());
     await user.type(input, 'Qual o horário?');
     await user.click(screen.getByRole('button', { name: 'Enviar pergunta' }));
     expect(await screen.findByText('Muitas perguntas seguidas.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Pergunta para a Atena')).toHaveValue('Qual o horário?');
+    expect(screen.getByLabelText('Pergunta para a b.ia')).toHaveValue('Qual o horário?');
   });
 
-  it('mostra aviso amigável quando a Atena está indisponível', async () => {
+  it('mostra aviso amigável quando a b.ia está indisponível', async () => {
     server.use(
       http.get(`*${API}/atena`, () =>
-        HttpResponse.json(state({ available: false, unavailableMessage: 'A Atena está indisponível no momento.' })),
+        HttpResponse.json(state({ available: false, unavailableMessage: 'A b.ia está indisponível no momento.' })),
       ),
     );
     renderApp({ route: '/atena', session: 'SELLER' });
-    expect(await screen.findByText('Atena indisponível')).toBeInTheDocument();
-    expect(screen.getByLabelText('Pergunta para a Atena')).toBeDisabled();
+    expect(await screen.findByText('b.ia indisponível')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pergunta para a b.ia')).toBeDisabled();
   });
 
   it('limpa o histórico com confirmação', async () => {
@@ -84,7 +84,7 @@ describe('Atena', () => {
   });
 });
 
-describe('Base da Atena (admin)', () => {
+describe('Base da b.ia (admin)', () => {
   it('edita e salva a base', async () => {
     let saved: unknown = null;
     const base = { content: 'Texto antigo', characterCount: 12, updatedAt: null, updatedBy: null, apiKeyConfigured: true, model: 'modelo-x' };

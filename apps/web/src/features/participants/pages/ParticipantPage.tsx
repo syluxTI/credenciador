@@ -79,10 +79,10 @@ export default function ParticipantPage() {
   const sentence = negotiationSentence(p.negotiation);
   const bannerStyle =
     p.negotiation.state === 'FREE'
-      ? { bg: 'var(--oks)', dot: '#8bbf4a' }
+      ? { bg: 'var(--oks)', dot: 'var(--ok)' }
       : p.negotiation.state === 'PAID'
-        ? { bg: 'var(--acs)', dot: '#ffcd01' }
-        : { bg: 'var(--was)', dot: '#ef8219' };
+        ? { bg: 'var(--acs)', dot: 'var(--fg)' }
+        : { bg: 'var(--was)', dot: 'var(--wa)' };
   const canSell = inGroup(roles, 'SALES');
   const newOrderPath = `/pedidos/novo?cliente=${p.customerId}${canSell ? '' : '&direto=1'}`;
   const showReveal = () =>
@@ -105,7 +105,7 @@ export default function ParticipantPage() {
         <span
           aria-hidden="true"
           className="grid size-16 shrink-0 place-items-center rounded-full bg-(--sf2) text-h3 font-bold"
-          style={{ border: `2px solid ${p.category?.tier === 'VIP' ? '#ffcd01' : 'var(--ln)'}` }}
+          style={{ border: `1px solid ${p.category?.tier === 'VIP' ? 'var(--fg)' : 'var(--line)'}` }}
         >
           {initialsOf(p.name)}
         </span>
@@ -249,8 +249,8 @@ export default function ParticipantPage() {
         </Link>
         <Link
           to={newOrderPath}
-          className="flex h-14 items-center justify-center gap-2 rounded-2xl text-title text-[#1d1d1b] active:opacity-80"
-          style={{ backgroundColor: '#ffcd01' }}
+          className="flex h-14 items-center justify-center gap-2 rounded-full text-title text-(--canvas) active:opacity-80"
+          style={{ backgroundColor: 'var(--fg)' }}
         >
           <IconPlus size={20} />
           Montar pedido

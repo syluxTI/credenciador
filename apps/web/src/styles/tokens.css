@@ -1,95 +1,113 @@
 /*
- * Mirante: tokens (fonte única: docs/02-design-system.md).
- * Primitivos e escalas em @theme (Tailwind 4, CSS-first); semânticos em variáveis CSS por tema.
- * Tema ESCURO é o padrão; o claro entra com <html data-theme="light"> (ou a classe .t-claro).
- * Os tokens do protótipo (--bg, --sf, --sf2, --ln, --tx, --mu, --ac, --act, --acs, --ok, --oks, --wa, --was)
- * são definidos exatamente como no doc 06 e os semânticos usados pelos componentes apontam para eles.
+ * HorsePass: tokens (fonte única: sylux-design-system.pdf, edição Echo).
+ * Monocromia Ink/Paper — hierarquia só por opacidade, nunca por uma terceira cor.
+ * Os acentos (OK, Warn, Hot, Cold) são sinal de estado em pontos pequenos.
+ * Tema ESCURO (Ink #08080A, a superfície da edição Echo) é o padrão; o claro (Paper #F0EEE6)
+ * entra com <html data-theme="light"> (ou a classe .t-claro).
+ *
+ * Desvio consciente do PDF: a escada de opacidade do DS usa 30% (claro: 34%) para rótulo.
+ * Sobre Ink isso dá 2,37:1 e reprova o WCAG AA, que este app exige (styles/contrast.test.ts).
+ * Rótulo em TEXTO usa o piso AA (54% / 60%); os 13% e 6% do DS seguem exatos em linha e vidro,
+ * e os 30% continuam disponíveis em --t30 para marcas decorativas.
  */
-@import '@fontsource-variable/sora/index.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/syne/wght.css';
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-600.css';
 
 /* Variante "dark:" do Tailwind: escuro é o padrão; só deixa de valer com data-theme="light". */
 @custom-variant dark (&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *));
 
 @theme static {
-  /* Marca BRL (Branding Kit 2026) */
-  --color-gold: #ffcd01;
-  --color-orange: #ef8219;
-  --color-green: #8bbf4a;
-  --color-shadow: #1d1d1b;
-  --color-vanguard: #93000e;
-  --color-agape: #314898;
-  --color-match: #183870;
-  --color-salus: #5ec3e6;
+  /* Paleta base SYLUX. Ink varia por edição (050505 a 0D0D0C); Echo é 08080A. Paper é sempre F0EEE6. */
+  --color-ink: #08080a;
+  --color-ink-2: #0d0d0c;
+  --color-paper: #f0eee6;
+  --color-paper-2: #e7e4da;
 
-  /* Cinzas oficiais */
-  --color-ink-0: #ffffff;
-  --color-ink-50: #f2f1ec;
-  --color-ink-100: #e4e4e4;
-  --color-ink-200: #d6d6d6;
-  --color-ink-300: #c9c9c9;
-  --color-ink-500: #686868;
-  --color-ink-700: #333333;
-  --color-ink-800: #2b2b2b;
-  --color-ink-850: #262626;
-  --color-ink-900: #1d1d1b;
-  --color-ink-950: #131312;
+  /* Acentos de estado. Só em pontos pequenos: indicador pulsante, status de log, alerta. */
+  --color-ok: #1c7f4e;
+  --color-warn: #9a6b12;
+  --color-hot: #e8503a;
+  --color-cold: #6fb6ff;
 
-  /* Tipografia: Sora (auto-hospedada). Grift não está disponível; não substituir. */
-  --font-sans: 'Sora Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /*
+   * Tipografia da edição Echo: Inter é a base de tudo, Syne assina o display,
+   * Chakra Petch assina os rótulos técnicos (sempre caixa alta, tracking largo).
+   */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Syne Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-tech: 'Chakra Petch', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --text-tv: 8.75rem;
-  --text-tv--line-height: 1;
-  --text-tv--letter-spacing: -0.04em;
-  --text-tv--font-weight: 800;
-  --text-hero: 2.75rem;
-  --text-hero--line-height: 1;
-  --text-hero--letter-spacing: -1px;
-  --text-hero--font-weight: 800;
-  --text-display: 2.5rem;
-  --text-display--line-height: 2.75rem;
-  --text-display--letter-spacing: -1px;
-  --text-display--font-weight: 800;
-  --text-h1: 1.625rem;
-  --text-h1--line-height: 2rem;
-  --text-h1--letter-spacing: -0.01em;
-  --text-h1--font-weight: 700;
-  --text-h2: 1.5rem;
-  --text-h2--line-height: 1.875rem;
-  --text-h2--letter-spacing: -0.01em;
-  --text-h2--font-weight: 700;
-  --text-h3: 1.25rem;
-  --text-h3--line-height: 1.625rem;
-  --text-h3--font-weight: 700;
+  /*
+   * Escala tipográfica: tamanhos fluidos com clamp(); fixos são o peso, o tracking e a entrelinha.
+   * Display (tv/hero/display) é a voz da edição: Syne, pesos 500-600, entrelinha .88-.92.
+   * Títulos de seção (h1/h2/h3) seguem a Inter em peso 300 com tracking negativo —
+   * nunca um título inteiro em bold; o destaque é uma palavra em 600.
+   */
+  --text-tv: clamp(3.5rem, 11vw, 11.625rem);
+  --text-tv--line-height: 0.88;
+  --text-tv--letter-spacing: -0.055em;
+  --text-tv--font-weight: 600;
+  --text-hero: clamp(2.5rem, 8vw, 8rem);
+  --text-hero--line-height: 0.88;
+  --text-hero--letter-spacing: -0.05em;
+  --text-hero--font-weight: 600;
+  --text-display: clamp(2.125rem, 5.6vw, 4.875rem);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 500;
+  --text-h1: clamp(1.875rem, 4.8vw, 3.5rem);
+  --text-h1--line-height: 0.98;
+  --text-h1--letter-spacing: -0.045em;
+  --text-h1--font-weight: 300;
+  --text-h2: clamp(1.625rem, 4.4vw, 2.75rem);
+  --text-h2--line-height: 1.02;
+  --text-h2--letter-spacing: -0.04em;
+  --text-h2--font-weight: 300;
+  --text-h3: clamp(1.25rem, 2.6vw, 2rem);
+  --text-h3--line-height: 1.08;
+  --text-h3--letter-spacing: -0.03em;
+  --text-h3--font-weight: 300;
   --text-title: 1.0625rem;
-  --text-title--line-height: 1.5rem;
-  --text-title--font-weight: 700;
-  --text-body-lg: 1.0625rem;
-  --text-body-lg--line-height: 1.625rem;
-  --text-body: 0.9375rem;
-  --text-body--line-height: 1.375rem;
-  --text-label: 0.8125rem;
-  --text-label--line-height: 1.125rem;
-  --text-label--font-weight: 600;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
-  --text-caption--font-weight: 500;
-  --text-overline: 0.75rem;
-  --text-overline--line-height: 1rem;
-  --text-overline--letter-spacing: 0.16em;
-  --text-overline--font-weight: 700;
-  --text-nav: 0.625rem;
-  --text-nav--line-height: 0.875rem;
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 500;
+  --text-body-lg: clamp(0.9375rem, 1.4vw, 1.125rem);
+  --text-body-lg--line-height: 1.68;
+  --text-body-lg--font-weight: 400;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.64;
+  --text-body--font-weight: 400;
+  --text-label: 0.84375rem;
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.01em;
+  --text-label--font-weight: 500;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1.5;
+  --text-caption--letter-spacing: 0.08em;
+  --text-caption--font-weight: 400;
+  --text-overline: 0.640625rem;
+  --text-overline--line-height: 1.2;
+  --text-overline--letter-spacing: 0.28em;
+  --text-overline--font-weight: 600;
+  --text-nav: 0.59375rem;
+  --text-nav--line-height: 1.2;
+  --text-nav--letter-spacing: 0.2em;
   --text-nav--font-weight: 600;
 
-  /* Raios: botão 16, cartão 18 a 22, selo pílula, ladrilho da coruja 20 a 28 */
-  --radius-xs: 0.5rem;
+  /*
+   * Raios: tudo que é tocável é arredondado. Pílula (999px) em botões, chips, nav e tags;
+   * círculo em ações; 20-24 em cards; 26-30 em modais; 14-16 em inputs; 7-11 em tags densas.
+   */
+  --radius-xs: 0.5625rem;
   --radius-sm: 0.75rem;
-  --radius-md: 1rem;
+  --radius-md: 0.9375rem;
   --radius-lg: 1.125rem;
   --radius-xl: 1.375rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2.75rem;
 
   /* Breakpoints */
   --breakpoint-xs: 400px;
@@ -99,22 +117,25 @@
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
 
-  /* Curvas de movimento */
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* Curvas: --ease é a assinatura (entrada rápida, chegada longa). Nada de ease-in-out ou bounce. */
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Animações nomeadas */
-  --animate-shimmer: shimmer 1.4s linear infinite;
-  --animate-spin-slow: spin 1s linear infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-spin-slow: spin 1.1s linear infinite;
   --animate-fade-in: fade-in var(--duration-fast) var(--ease-standard);
-  --animate-carga: carga 1.8s ease-in-out infinite;
-  --animate-ponta: ponta 0.9s ease-in-out infinite;
-  --animate-pulso: pulso 1.4s ease-in-out infinite;
-  --animate-onda: onda 1.4s ease-out infinite;
-  --animate-vivo: vivo 1.2s ease-in-out infinite;
+  --animate-carga: carga 2s ease-in-out infinite;
+  --animate-ponta: ponta 1.1s ease-in-out infinite;
+  --animate-pulso: pulso 1.6s ease-in-out infinite;
+  --animate-onda: onda 1.8s var(--ease-standard) infinite;
+  --animate-vivo: vivo 1.6s ease-in-out infinite;
   --animate-avanca: avanca 2.4s linear;
   --animate-pop-in: pop-in var(--duration-base) var(--ease-standard);
+  --animate-grao: grao 1.1s steps(4) infinite;
+  --animate-revela: revela var(--duration-reveal) var(--ease-standard) both;
+  --animate-acende: acende 0.35s var(--ease-standard) both;
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -126,7 +147,7 @@
   @keyframes pop-in {
     from {
       opacity: 0;
-      transform: translateY(4px) scale(0.97);
+      transform: translateY(6px) scale(0.98);
     }
     to {
       opacity: 1;
@@ -144,7 +165,7 @@
   @keyframes carga {
     0%,
     100% {
-      opacity: 0.6;
+      opacity: 0.14;
     }
     50% {
       opacity: 1;
@@ -154,31 +175,31 @@
     0%,
     100% {
       opacity: 0.3;
-      transform: scaleY(0.75);
+      transform: scaleY(0.72);
     }
     50% {
       opacity: 1;
-      transform: scaleY(1.2);
+      transform: scaleY(1.18);
     }
   }
   @keyframes pulso {
     0%,
     100% {
-      transform: scale(0.9) rotate(0deg);
-      opacity: 0.7;
+      transform: scale(0.94);
+      opacity: 0.62;
     }
     50% {
-      transform: scale(1.06) rotate(18deg);
+      transform: scale(1.06);
       opacity: 1;
     }
   }
   @keyframes onda {
     0% {
       transform: scale(0.6);
-      opacity: 0.45;
+      opacity: 0.4;
     }
     100% {
-      transform: scale(1.9);
+      transform: scale(2);
       opacity: 0;
     }
   }
@@ -188,15 +209,52 @@
       opacity: 1;
     }
     50% {
-      opacity: 0.3;
+      opacity: 0.22;
     }
   }
   @keyframes avanca {
     0% {
-      width: 0;
+      transform: scaleX(0);
     }
     100% {
-      width: 100%;
+      transform: scaleX(1);
+    }
+  }
+  /* Grão: feTurbulence em overlay, deslocado em passos (nunca pisca). */
+  @keyframes grao {
+    0% {
+      transform: translate(0, 0);
+    }
+    25% {
+      transform: translate(-2%, 1%);
+    }
+    50% {
+      transform: translate(1%, -2%);
+    }
+    75% {
+      transform: translate(-1%, -1%);
+    }
+    100% {
+      transform: translate(0, 0);
+    }
+  }
+  /* Revelação por máscara de linha: o título entra de baixo, uma linha por vez. */
+  @keyframes revela {
+    from {
+      transform: translateY(106%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes acende {
+    from {
+      opacity: 0.14;
+      transform: translateY(3%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 }
@@ -231,7 +289,6 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-text: var(--info-text);
-  --color-ok: var(--ok);
   --color-ok-soft: var(--oks);
   --color-wa: var(--wa);
   --color-wa-soft: var(--was);
@@ -254,81 +311,103 @@
 :root,
 .t-escuro {
   color-scheme: dark;
-  /* Protótipo (doc 06), tema escuro */
-  --bg: #1d1d1b;
-  --sf: #262626;
-  --sf2: #333333;
-  --ln: #333333;
-  --tx: #ffffff;
-  --mu: #c9c9c9;
-  --ac: #ffcd01;
-  --act: #ffcd01;
-  --acs: rgba(255, 205, 1, 0.14);
-  --ok: #8bbf4a;
-  --oks: rgba(139, 191, 74, 0.18);
-  --wa: #ef8219;
-  --was: rgba(239, 130, 25, 0.18);
-  /* Semânticos dos componentes */
-  --canvas: var(--bg);
-  --surface: var(--sf);
-  --surface-muted: var(--sf2);
-  --surface-raised: var(--sf);
-  --line: var(--ln);
-  --line-strong: #4a4a4a;
-  --line-control: #8a8a8a;
-  --fg: var(--tx);
-  --fg-muted: var(--mu);
-  --fg-subtle: #b3b3b3;
-  --text-on-brand: #1d1d1b;
-  --brand: var(--ac);
-  --brand-hover: #e6b800;
-  --brand-soft: var(--acs);
-  --brand-text: var(--act);
-  --cta: #ffcd01;
-  --cta-hover: #e6b800;
-  --cta-text: #1d1d1b;
-  --focus-ring: #ffcd01;
-  --success: #8bbf4a;
-  --success-soft: var(--oks);
-  --success-text: #a6d46a;
-  --warning: #ef8219;
-  --warning-soft: var(--was);
-  --warning-text: #f59a3f;
-  --danger: #ff7b83;
-  --danger-soft: rgba(255, 123, 131, 0.16);
-  --danger-text: #ff9aa0;
-  --info: #5ec3e6;
-  --info-soft: rgba(94, 195, 230, 0.16);
-  --info-text: #7fd0ec;
-  /* Sem sombras decorativas (princípio 2); só as de camadas flutuantes, em preto neutro */
-  --sh-xs: none;
-  --sh-sm: none;
-  --sh-md: 0 6px 20px rgba(0, 0, 0, 0.35);
-  --sh-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --sh-glow: none;
-  --overlay: rgba(0, 0, 0, 0.6);
-  --blur-overlay: none;
-  --scrim: rgba(0, 0, 0, 0.55);
-  --opacity-disabled: 0.5;
-  /* Resultado da validação: cores sólidas da marca (iguais nos dois temas) */
-  --result-valid-bg: #8bbf4a;
-  --result-valid-fg: #1d1d1b;
-  --result-used-bg: #ffcd01;
-  --result-used-fg: #1d1d1b;
-  --result-invalid-bg: #93000e;
-  --result-invalid-fg: #ffffff;
+  --ink: #08080a;
+  --ink-2: #0d0d0c;
+  --paper: #f0eee6;
+  --p2: #e7e4da;
+  --bg: #08080a;
+  --sf: #151516;
+  --sf2: #222122;
+  --ln: rgba(240, 238, 230, 0.13);
+  --tx: #f0eee6;
+  --mu: rgba(240, 238, 230, 0.62);
+  --ac: #f0eee6;
+  --act: #f0eee6;
+  --acs: rgba(240, 238, 230, 0.1);
+  --ok: #1c7f4e;
+  --oks: rgba(28, 127, 78, 0.18);
+  --wa: #9a6b12;
+  --was: rgba(154, 107, 18, 0.18);
+  /* Escada de opacidade do DS: 100 título, 62 corpo, 30 rótulo decorativo, 13 linha, 6 vidro. */
+  --t100: #f0eee6;
+  --t62: rgba(240, 238, 230, 0.62);
+  --t30: rgba(240, 238, 230, 0.3);
+  --t13: rgba(240, 238, 230, 0.13);
+  --t06: rgba(240, 238, 230, 0.06);
+  /* Semânticos dos componentes (superfícies opacas: a composição do vidro sobre o Ink) */
+  --canvas: #08080a;
+  --surface: #151516;
+  --surface-muted: #222122;
+  --surface-raised: #19191b;
+  --line: rgba(240, 238, 230, 0.13);
+  --line-strong: rgba(240, 238, 230, 0.24);
+  --line-control: rgba(240, 238, 230, 0.42);
+  --fg: #f0eee6;
+  --fg-muted: rgba(240, 238, 230, 0.62);
+  --fg-subtle: rgba(240, 238, 230, 0.54);
+  /* Monocromia: o CTA é Paper cheio com texto Ink (o "Começar agora" do fundo Ink). */
+  --text-on-brand: #08080a;
+  --brand: #f0eee6;
+  --brand-hover: #e7e4da;
+  --brand-soft: rgba(240, 238, 230, 0.1);
+  --brand-text: #f0eee6;
+  --cta: #f0eee6;
+  --cta-hover: #e7e4da;
+  --cta-text: #08080a;
+  --focus-ring: #f0eee6;
+  --success: #4c9a74;
+  --success-soft: rgba(28, 127, 78, 0.18);
+  --success-text: #4c9a74;
+  --warning: #ad863e;
+  --warning-soft: rgba(154, 107, 18, 0.18);
+  --warning-text: #ad863e;
+  --danger: #ea624f;
+  --danger-soft: rgba(232, 80, 58, 0.18);
+  --danger-text: #ea624f;
+  --info: #6fb6ff;
+  --info-soft: rgba(111, 182, 255, 0.18);
+  --info-text: #6fb6ff;
+  /* Vidro escuro: gradiente 170° de 7.5% a 1.8%, borda 1px a 12%, brilho interno, sombra longa. */
+  --glass-grad: linear-gradient(170deg, rgba(240, 238, 230, 0.075), rgba(240, 238, 230, 0.018));
+  --glass-border: rgba(240, 238, 230, 0.12);
+  --glass-blur: 20px;
+  --glass-sat: 180%;
+  --glass-inner: inset 0 1px 0 rgba(240, 238, 230, 0.16);
+  --glass-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+  --sh-xs: inset 0 1px 0 rgba(240, 238, 230, 0.08);
+  --sh-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
+  --sh-md: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --sh-lg: 0 36px 110px rgba(0, 0, 0, 0.72);
+  --sh-glow: 0 0 40px rgba(240, 238, 230, 0.28);
+  --overlay: rgba(4, 4, 5, 0.66);
+  --blur-overlay: 18px;
+  --scrim: rgba(4, 4, 5, 0.55);
+  --opacity-disabled: 0.4;
+  /* Vinheta e grão: dão corpo ao fundo plano. */
+  --vinheta: radial-gradient(ellipse at 50% 40%, transparent 34%, rgba(0, 0, 0, 0.62) 100%);
+  --grao-opacidade: 0.2;
+  /* Resultado da validação: o acento é o próprio sinal, com texto Paper (iguais nos dois temas) */
+  --result-valid-bg: #1b7a4b;
+  --result-valid-fg: #f0eee6;
+  --result-used-bg: #8e6211;
+  --result-used-fg: #f0eee6;
+  --result-invalid-bg: #bc412f;
+  --result-invalid-fg: #f0eee6;
   /* NÃO VERIFICADO (rede lenta/erro): neutro de propósito, não é aprovado nem recusado */
-  --result-unverified-bg: #333333;
-  --result-unverified-fg: #ffffff;
+  --result-unverified-bg: #0d0d0c;
+  --result-unverified-fg: #f0eee6;
   /* QR: sempre preto sobre branco */
   --qr-ink: #000000;
   --qr-paper: #ffffff;
-  /* Movimento */
-  --duration-instant: 80ms;
-  --duration-fast: 150ms;
-  --duration-base: 220ms;
-  --duration-slow: 360ms;
-  --duration-page: 420ms;
+  /* Movimento: cor/borda/opacidade .3-.45s; hover com transform .4-.55s; título .9-1.2s. */
+  --duration-instant: 120ms;
+  --duration-fast: 320ms;
+  --duration-base: 450ms;
+  --duration-slow: 550ms;
+  --duration-pill: 750ms;
+  --duration-reveal: 1000ms;
+  --duration-page: 850ms;
+  --duration-loader: 2000ms;
   /* Camadas */
   --z-sticky: 10;
   --z-nav: 30;
@@ -336,8 +415,11 @@
   --z-modal: 50;
   --z-toast: 60;
   --z-scanner: 70;
-  /* Layout */
-  --page-gutter: 1.25rem;
+  /* Layout: gutter fluido nas bordas, respiro fixo por dentro. */
+  --page-gutter: clamp(1.125rem, 5vw, 3rem);
+  --section-gap: clamp(5rem, 12vw, 9.375rem);
+  --card-pad: 1.625rem;
+  --modal-pad: 2.1875rem;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -347,83 +429,118 @@
 :root[data-theme='light'],
 .t-claro {
   color-scheme: light;
-  /* Protótipo (doc 06), tema claro */
-  --bg: #f2f1ec;
-  --sf: #ffffff;
-  --sf2: #e4e4e4;
-  --ln: #e4e4e4;
-  --tx: #1d1d1b;
-  --mu: #686868;
-  --ac: #ffcd01;
-  --act: #1d1d1b;
-  --acs: rgba(255, 205, 1, 0.32);
-  --ok: #8bbf4a;
-  --oks: rgba(139, 191, 74, 0.24);
-  --wa: #ef8219;
-  --was: rgba(239, 130, 25, 0.2);
-  --canvas: var(--bg);
-  --surface: var(--sf);
-  --surface-muted: var(--sf2);
-  --surface-raised: var(--sf);
-  --line: var(--ln);
-  --line-strong: #c9c9c9;
-  --line-control: #767676;
-  --fg: var(--tx);
-  /* #686868 oficial só chega a 4,4:1 sobre #E4E4E4; no texto corrido usamos um tom um pouco mais escuro (AA) */
-  --fg-muted: #5e5e5e;
-  --fg-subtle: #5e5e5e;
-  --text-on-brand: #1d1d1b;
-  --brand: var(--ac);
-  --brand-hover: #e6b800;
-  --brand-soft: var(--acs);
-  --brand-text: var(--act);
-  --cta: #ffcd01;
-  --cta-hover: #e6b800;
-  --cta-text: #1d1d1b;
-  --focus-ring: #1d1d1b;
-  --success: #3f6b12;
-  --success-soft: var(--oks);
-  --success-text: #3a6210;
-  --warning: #9a4a00;
-  --warning-soft: var(--was);
-  --warning-text: #8a4200;
-  --danger: #93000e;
-  --danger-soft: rgba(147, 0, 14, 0.12);
-  --danger-text: #93000e;
-  --info: #314898;
-  --info-soft: rgba(49, 72, 152, 0.12);
-  --info-text: #314898;
-  --sh-xs: none;
-  --sh-sm: none;
-  --sh-md: 0 6px 20px rgba(29, 29, 27, 0.14);
-  --sh-lg: 0 12px 32px rgba(29, 29, 27, 0.2);
-  --sh-glow: none;
-  --overlay: rgba(29, 29, 27, 0.5);
+  --bg: #f0eee6;
+  --sf: #f7f6f1;
+  --sf2: #e7e4da;
+  --ln: rgba(8, 8, 10, 0.12);
+  --tx: #08080a;
+  --mu: rgba(8, 8, 10, 0.62);
+  --ac: #08080a;
+  --act: #08080a;
+  --acs: rgba(8, 8, 10, 0.08);
+  --ok: #1c7f4e;
+  --oks: rgba(28, 127, 78, 0.14);
+  --wa: #9a6b12;
+  --was: rgba(154, 107, 18, 0.14);
+  --t100: #08080a;
+  --t62: rgba(8, 8, 10, 0.62);
+  --t30: rgba(8, 8, 10, 0.34);
+  --t13: rgba(8, 8, 10, 0.12);
+  --t06: rgba(255, 255, 255, 0.5);
+  --canvas: #f0eee6;
+  --surface: #f7f6f1;
+  --surface-muted: #e7e4da;
+  --surface-raised: #fbfaf7;
+  --line: rgba(8, 8, 10, 0.12);
+  --line-strong: rgba(8, 8, 10, 0.22);
+  --line-control: rgba(8, 8, 10, 0.5);
+  --fg: #08080a;
+  --fg-muted: rgba(8, 8, 10, 0.62);
+  --fg-subtle: rgba(8, 8, 10, 0.6);
+  /* No fundo Paper o CTA inverte: Ink cheio com texto Paper. */
+  --text-on-brand: #f0eee6;
+  --brand: #08080a;
+  --brand-hover: #0d0d0c;
+  --brand-soft: rgba(8, 8, 10, 0.08);
+  --brand-text: #08080a;
+  --cta: #08080a;
+  --cta-hover: #0d0d0c;
+  --cta-text: #f0eee6;
+  --focus-ring: #08080a;
+  --success: #197246;
+  --success-soft: rgba(28, 127, 78, 0.14);
+  --success-text: #197246;
+  --warning: #865d10;
+  --warning-soft: rgba(154, 107, 18, 0.14);
+  --warning-text: #865d10;
+  --danger: #b13d2c;
+  --danger-soft: rgba(232, 80, 58, 0.14);
+  --danger-text: #b13d2c;
+  --info: #436d99;
+  --info-soft: rgba(111, 182, 255, 0.14);
+  --info-text: #436d99;
+  /* Vidro claro: Paper a 60% sobre textura, borda branca a 70%, sombra curta e difusa. */
+  --glass-grad: linear-gradient(170deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-blur: 20px;
+  --glass-sat: 170%;
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 24px 60px rgba(8, 8, 10, 0.09);
+  --sh-xs: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --sh-sm: 0 2px 12px rgba(8, 8, 10, 0.06);
+  --sh-md: 0 20px 60px rgba(8, 8, 10, 0.1);
+  --sh-lg: 0 36px 110px rgba(8, 8, 10, 0.16);
+  --sh-glow: 0 0 40px rgba(8, 8, 10, 0.18);
+  --overlay: rgba(8, 8, 10, 0.42);
+  --scrim: rgba(8, 8, 10, 0.4);
+  --vinheta: radial-gradient(ellipse at 50% 40%, transparent 38%, rgba(8, 8, 10, 0.1) 100%);
+  --grao-opacidade: 0.1;
 }
 
-
-
-@media (min-width: 768px) {
-  :root {
-    --page-gutter: 1.5rem;
-  }
-}
-@media (min-width: 1024px) {
-  :root {
-    --page-gutter: 2rem;
-  }
-}
-
-/* Utilitários herdados do Aurora Glass, agora SÓLIDOS (sem vidro/blur): mantidos para não quebrar telas existentes. */
+/* Vidro escuro / claro do DS: gradiente, borda em alfa, blur com saturação, brilho interno de 1px. */
 @utility glass {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background-image: var(--glass-grad);
+  background-color: color-mix(in srgb, var(--canvas) 86%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
 }
 
+/* Mesma matéria, elevada: ganha a sombra longa e difusa. */
 @utility glass-float {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--sh-lg);
+  background-image: var(--glass-grad);
+  background-color: color-mix(in srgb, var(--canvas) 86%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner), var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+
+/* Rótulo técnico: Chakra Petch, caixa alta, tracking largo, na cor de rótulo. */
+@utility eyebrow {
+  font-family: var(--font-tech);
+  font-size: var(--text-overline);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+/*
+ * Display da edição Echo: a voz é a Syne. Define só a FAMÍLIA — peso, tracking e entrelinha
+ * vêm da escala (--text-tv / --text-hero / --text-display), já na faixa 500-700 da Syne.
+ * Sem sobreposição entre utilitários, a cascata fica previsível.
+ */
+@utility display {
+  font-family: var(--font-display);
+}
+
+/* Máscara de linha: o pai corta, o filho entra de baixo. */
+@utility linha-mascara {
+  display: block;
+  overflow: hidden;
 }
 
 @utility font-tabular {
@@ -435,7 +552,14 @@
   min-width: 44px;
 }
 
-/* Troca de logos por tema (doc 07). */
+/* Barra de destaque do DS: 3px, raio 2px, cor sólida. */
+@utility barra-destaque {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fg);
+}
+
+/* Troca de logos por tema. */
 :root:not([data-theme='light']) .so-claro,
 .t-escuro .so-claro {
   display: none;

@@ -60,7 +60,7 @@ describe('Cronograma', () => {
     expect(screen.getByText('a confirmar')).toBeInTheDocument(); // local sem dado
     await user.click(screen.getByRole('tab', { name: /Dia 2/ }));
     expect(await screen.findByText('Encerramento')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Perguntar para a Atena/ })).toHaveAttribute('href', '/atena');
+    expect(screen.getByRole('link', { name: /Perguntar para a b.ia/ })).toHaveAttribute('href', '/atena');
   });
 
   it('mostra estado vazio quando o dia não tem atividades', async () => {

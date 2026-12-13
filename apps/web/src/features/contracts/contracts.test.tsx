@@ -32,7 +32,7 @@ const counts = { AWAITING_FORM: 3, AWAITING_PAYMENT: 2, READY: 4, SIGNED: 1 };
 const page = (items: unknown[]) => ({ items, total: items.length, page: 1, pageSize: 25, totalPages: 1, counts });
 
 describe('Contratos', () => {
-  it('abas com contador, filtro por etapa e busca pedem os parâmetros certos', async () => {
+  it('filtro de etapa e busca pedem os parâmetros certos', async () => {
     const seen: URLSearchParams[] = [];
     server.use(
       http.get(`*${API}/contracts`, ({ request }) => {
@@ -41,15 +41,13 @@ describe('Contratos', () => {
         return HttpResponse.json(page([item(1)]));
       }),
     );
-    renderApp({ route: '/painel/contratos', session: 'ADMIN' });
-    expect(await screen.findByRole('heading', { name: 'Contratos' })).toBeInTheDocument();
+    renderApp({ route: '/painel/ingressos?aba=contratos', session: 'ADMIN' });
+    expect(await screen.findByRole('heading', { name: 'Ingressos' })).toBeInTheDocument();
     expect(await screen.findByText('Empresa 1 Ltda')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Todos\s*10/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Aguardando formulário\s*3/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Pronto para contrato\s*4/ })).toBeInTheDocument();
     expect(seen[0]?.get('stage')).toBeNull();
 
-    await user.click(screen.getByRole('tab', { name: /Pronto para contrato/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Etapa do contrato' }));
+    await user.click(await screen.findByRole('option', { name: 'Pronto para contrato' }));
     await waitFor(() => expect(seen.at(-1)?.get('stage')).toBe('READY'));
 
     await user.type(screen.getByRole('searchbox'), 'Empresa 1');
@@ -69,13 +67,13 @@ describe('Contratos', () => {
       ),
       http.get(`*${API}/orders/${ID(1)}`, () => new HttpResponse(null, { status: 404 })),
     );
-    renderApp({ route: '/painel/contratos', session: 'ADMIN' });
+    renderApp({ route: '/painel/ingressos?aba=contratos', session: 'ADMIN' });
     const row = (await screen.findByText('Empresa 1 Ltda')).closest('tr, [role="button"]') as HTMLElement;
     expect(within(row).getByText('Pronto para contrato')).toBeInTheDocument();
     expect(within(row).getByText('Assina: Representante 1')).toBeInTheDocument();
     expect(screen.getAllByText('Formulário pendente').length).toBeGreaterThan(0);
     await user.click(within(row).getByText('Pedido 4801'));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Contratos' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Ingressos' })).not.toBeInTheDocument());
   });
 
   it('lista vazia e erro com nova tentativa', async () => {
@@ -88,7 +86,7 @@ describe('Contratos', () => {
           : HttpResponse.json(page([]));
       }),
     );
-    renderApp({ route: '/painel/contratos', session: 'ADMIN' });
+    renderApp({ route: '/painel/ingressos?aba=contratos', session: 'ADMIN' });
     await user.click(await screen.findByRole('button', { name: /tentar novamente/i }));
     expect(await screen.findByText('Nenhum pedido fechado ainda')).toBeInTheDocument();
   });
@@ -99,7 +97,7 @@ describe('Contratos', () => {
     const spy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this.getAttribute('href') ?? '');
     });
-    renderApp({ route: '/painel/contratos', session: 'ADMIN' });
+    renderApp({ route: '/painel/ingressos?aba=contratos', session: 'ADMIN' });
     await user.click(await screen.findByRole('button', { name: 'Exportar dados de contrato' }));
     expect(clicked).toEqual(['/api/v1/reports/export/contract-data?period=ALL']);
     spy.mockRestore();
@@ -108,8 +106,8 @@ describe('Contratos', () => {
   it('só o admin acessa', async () => {
     let called = false;
     server.use(http.get(`*${API}/contracts`, () => ((called = true), HttpResponse.json(page([])))));
-    renderApp({ route: '/painel/contratos', session: 'LEADER' });
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Contratos' })).not.toBeInTheDocument());
+    renderApp({ route: '/painel/ingressos?aba=contratos', session: 'LEADER' });
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Ingressos' })).not.toBeInTheDocument());
     expect(called).toBe(false);
   });
 });

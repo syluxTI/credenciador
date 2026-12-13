@@ -4,6 +4,7 @@ import { MotionRoot } from '../utils/MotionRoot';
 
 export interface AppShellProps {
   sidebar?: ReactNode;
+  sidebarCollapsed?: boolean;
   bottomNav?: ReactNode;
   /** Largura máxima da coluna de conteúdo (sm 480 · md 720 · lg 1100 · full). */
   maxWidth?: 'sm' | 'md' | 'lg' | 'full';
@@ -21,7 +22,7 @@ const WIDTHS = {
  * Estrutura do app: fundo canvas (brilhos vêm do body), barra lateral (≥ lg), navegação inferior (oculta em ≥ lg
  * quando há sidebar) e área de conteúdo com safe-area.
  */
-export function AppShell({ sidebar, bottomNav, maxWidth = 'lg', children }: AppShellProps) {
+export function AppShell({ sidebar, sidebarCollapsed = false, bottomNav, maxWidth = 'lg', children }: AppShellProps) {
   return (
     <MotionRoot>
       <div className="min-h-dvh">
@@ -32,7 +33,12 @@ export function AppShell({ sidebar, bottomNav, maxWidth = 'lg', children }: AppS
           Pular para o conteúdo
         </a>
         {sidebar}
-        <div className={cn(sidebar && 'lg:pl-[17.5rem]')}>
+        <div
+          className={cn(
+            sidebar && 'transition-[padding] duration-(--duration-slow) ease-standard',
+            sidebar && (sidebarCollapsed ? 'lg:pl-[6.25rem]' : 'lg:pl-[17.5rem]'),
+          )}
+        >
           <main
             id="conteudo"
             tabIndex={-1}

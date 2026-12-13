@@ -3,7 +3,7 @@ import type { Event, PublicConfig, Role, SessionResponse } from '@credenciador/s
 export const TEST_EVENT_ID = '11111111-1111-4111-8111-111111111111';
 
 export const publicConfigFixture: PublicConfig = {
-  appName: 'Mirante',
+  appName: 'HorsePass',
   event: {
     id: TEST_EVENT_ID,
     name: 'Congresso Teste 2026',

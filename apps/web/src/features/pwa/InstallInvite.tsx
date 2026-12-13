@@ -163,7 +163,7 @@ export function InstallInvite() {
       onOpenChange={(next) => {
         if (!next) dismiss();
       }}
-      title="Instale o Mirante"
+      title="Instale o HorsePass"
       description="Abra mais rápido e receba os avisos de venda e da meta."
       footer={
         <div className="flex flex-col gap-2">

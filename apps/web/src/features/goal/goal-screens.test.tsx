@@ -8,6 +8,7 @@ import { renderApp, renderWithProviders } from '@/test/render';
 import { SseContext } from '@/lib/use-sse';
 import type { SseClient } from '@/lib/sse';
 import WallboardPage from '@/features/wallboard/pages/WallboardPage';
+import { GoalPanel } from './components/GoalPanel';
 import { toEnergyMilestones, windowLabel, windowLabelLong, nextMilestoneText } from './format';
 
 const EVENT = '11111111-1111-4111-8111-111111111111';
@@ -69,8 +70,6 @@ function rankingFixture(overrides: Partial<Ranking> = {}): Ranking {
   };
 }
 
-const noUnread = http.get(`*${API}/notices/unread-count`, () => HttpResponse.json({ unreadCount: 0 }));
-
 describe('helpers da meta', () => {
   it('monta marcos da barra, janela e texto do que falta', () => {
     const goal = goalFixture();
@@ -90,7 +89,6 @@ describe('Início', () => {
     server.use(
       http.get(`*${API}/goal`, () => HttpResponse.json(goalFixture())),
       http.get(`*${API}/ranking`, () => HttpResponse.json(rankingFixture())),
-      http.get(`*${API}/notices/unread-count`, () => HttpResponse.json({ unreadCount: 3 })),
     );
     renderApp({ route: '/inicio', session: 'SELLER' });
     expect(await screen.findByRole('heading', { name: /^Olá, \S+!$/ })).toBeInTheDocument();
@@ -98,7 +96,6 @@ describe('Início', () => {
     expect(await screen.findByText('R$ 2,84 mi')).toBeInTheDocument();
     expect(screen.getByTestId('goal-remaining')).toHaveTextContent('Faltam R$ 160 mil para o Prêmio um, cerca de 3 Vanguards.');
     expect(screen.getByTestId('last-sale')).toHaveTextContent('Lucas T. acabou de vender um Vanguard');
-    expect(await screen.findByTestId('unread-dot')).toBeInTheDocument();
     expect(await screen.findByText(/3 produtos · R\$ 138\.000 pagos/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ler crachá/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Cardápio do evento/ })).toBeInTheDocument();
@@ -109,7 +106,6 @@ describe('Início', () => {
     server.use(
       http.get(`*${API}/goal`, () => HttpResponse.json(errorBody(500, 'INTERNAL_ERROR', 'Erro'), { status: 500 })),
       http.get(`*${API}/ranking`, () => HttpResponse.json(rankingFixture())),
-      noUnread,
     );
     renderApp({ route: '/inicio', session: 'SELLER' });
     expect(await screen.findByRole('button', { name: /Tentar novamente/ })).toBeInTheDocument();
@@ -123,7 +119,6 @@ describe('Início', () => {
         ),
       ),
       http.get(`*${API}/ranking`, () => HttpResponse.json(rankingFixture({ me: null, entries: [], leader: null, gapToLeader: null }))),
-      noUnread,
     );
     renderApp({ route: '/inicio', session: 'SELLER' });
     expect(await screen.findByText('Os marcos da meta ainda não foram cadastrados.')).toBeInTheDocument();
@@ -136,7 +131,6 @@ describe('Início', () => {
       http.get(`*${API}/goal`, () => HttpResponse.json(goalFixture())),
       http.get(`*${API}/ranking`, () => HttpResponse.json(rankingFixture())),
       http.get(`*${API}/approvals`, () => HttpResponse.json({ items: [], teamLabel: null, pendingCount: 2 })),
-      noUnread,
     );
     renderApp({ route: '/inicio', session: 'LEADER' });
     expect(await screen.findByRole('link', { name: /Aprovações/ })).toBeInTheDocument();
@@ -227,36 +221,58 @@ describe('Minhas vendas', () => {
   });
 });
 
-describe('Marcos da meta (admin)', () => {
-  it('lista os marcos, marca atingidos e esconde Remover nos atingidos', async () => {
-    const goal = goalFixture({
+describe('Marcos da meta na Visão geral', () => {
+  it('abre o acordeão pela engrenagem e mostra a cor de cada situação', async () => {
+    const meta = goalFixture({
+      paidCents: 300_000_000,
+      windowEnd: '2026-12-07',
       milestones: [
-        { id: uuid(1), amountCents: 100_000, prize: 'Prêmio A', sortOrder: 0, reachedAt: new Date().toISOString(), segmentIndex: 9 },
-        { id: uuid(2), amountCents: 200_000, prize: 'Prêmio B', sortOrder: 1, reachedAt: null, segmentIndex: 30 },
+        { id: uuid(1), amountCents: 100_000_000, prize: 'Atingido', sortOrder: 0, reachedAt: new Date().toISOString(), segmentIndex: 9 },
+        { id: uuid(2), amountCents: 900_000_000, prize: 'Perdido', sortOrder: 1, reachedAt: null, segmentIndex: 30 },
       ],
     });
-    server.use(http.get(`*${API}/goal`, () => HttpResponse.json(goal)));
-    renderApp({ route: '/painel/meta', session: 'ADMIN' });
-    expect(await screen.findByText('Prêmio A')).toBeInTheDocument();
-    expect(screen.getByText('Atingido')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Remover o marco/ })).toHaveLength(1);
+    const user = userEvent.setup();
+    renderWithProviders(<GoalPanel meta={meta} />, { session: 'ADMIN' });
+    const engrenagem = screen.getByRole('button', { name: 'Editar os marcos da meta' });
+    expect(engrenagem).toHaveAttribute('aria-expanded', 'false');
+    await user.click(engrenagem);
+    const pilulas = await screen.findAllByText(/Atingido|Perdido/);
+    const pilula = (nome: string) =>
+      screen.getAllByText(nome).map((n) => n.closest('[data-marco]')).find(Boolean) as HTMLElement;
+    expect(pilulas.length).toBeGreaterThan(0);
+    expect(pilula('Atingido')).toHaveAttribute('data-marco', 'sucesso');
+    expect(pilula('Perdido')).toHaveAttribute('data-marco', 'falha');
+    expect(screen.queryByRole('button', { name: 'Remover o marco Atingido' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remover o marco Perdido' })).toBeInTheDocument();
   });
 
-  it('cria um marco enviando o valor em centavos', async () => {
+  it('mostra cinza enquanto a janela não terminou e cria um marco em centavos', async () => {
     let body: unknown = null;
     server.use(
-      http.get(`*${API}/goal`, () => HttpResponse.json(goalFixture({ milestones: [], nextMilestone: null }))),
       http.post(`*${API}/goal/milestones`, async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({ id: uuid(3), amountCents: 150_000, prize: 'Prêmio C', sortOrder: 0, reachedAt: null, segmentIndex: 30 }, { status: 201 });
+        return HttpResponse.json(
+          { id: uuid(3), amountCents: 150_000, prize: 'Prêmio C', sortOrder: 0, reachedAt: null, segmentIndex: 30 },
+          { status: 201 },
+        );
       }),
     );
+    const meta = goalFixture({
+      paidCents: 0,
+      windowEnd: '2099-12-31',
+      milestones: [{ id: uuid(4), amountCents: 500_000_000, prize: 'Em andamento', sortOrder: 0, reachedAt: null, segmentIndex: 30 }],
+      nextMilestone: null,
+    });
     const user = userEvent.setup();
-    renderApp({ route: '/painel/meta', session: 'ADMIN' });
-    await user.click(await screen.findByRole('button', { name: 'Cadastrar o primeiro marco' }));
-    await user.type(await screen.findByLabelText(/Valor do marco/), '1.500,00');
+    renderWithProviders(<GoalPanel meta={meta} />, { session: 'ADMIN' });
+    await user.click(screen.getByRole('button', { name: 'Editar os marcos da meta' }));
+    const pilula = (await screen.findAllByText('Em andamento'))
+      .map((n) => n.closest('[data-marco]'))
+      .find(Boolean) as HTMLElement;
+    expect(pilula).toHaveAttribute('data-marco', 'andamento');
+    await user.type(screen.getByLabelText('Valor (R$)'), '1.500,00');
     await user.type(screen.getByLabelText('Prêmio'), 'Prêmio C');
-    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await user.click(screen.getByRole('button', { name: 'Criar marco' }));
     await waitFor(() => expect(body).toEqual({ amountCents: 150_000, prize: 'Prêmio C' }));
   });
 });

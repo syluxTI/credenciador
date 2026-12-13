@@ -17,7 +17,7 @@ export type RemoteState =
 export type RemoteTone = 'info' | 'success' | 'danger' | 'warning';
 
 export const EXPIRED_MESSAGE =
-  'Nenhum computador pegou a etiqueta. Confira se o computador do portão está ligado com o Mirante aberto.';
+  'Nenhum computador pegou a etiqueta. Confira se o computador do portão está ligado com o HorsePass aberto.';
 export const OFFLINE_MESSAGE = 'Nenhum computador de impressão ligado agora.';
 export const UNCONFIRMED_MESSAGE = 'Enviada ao computador, sem confirmação.';
 

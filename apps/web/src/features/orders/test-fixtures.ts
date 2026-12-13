@@ -85,7 +85,8 @@ export function orderFixture(overrides: Partial<OrderDetail> = {}): OrderDetail 
     canceledAt: null,
     cancelReason: null,
     formUrl: 'https://app.exemplo.test/formulario#token-ficticio-0123456789',
-    formExpiresAt: '2026-11-27T17:31:00.000Z',
+    // Relativo a agora: data fixa vira bomba-relógio quando o prazo do link passa de verdade.
+    formExpiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     formPending: true,
     payments: [],
     discountRequests: [],

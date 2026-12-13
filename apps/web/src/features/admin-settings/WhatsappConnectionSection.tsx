@@ -23,7 +23,7 @@ const STATE_TONE: Record<WhatsappConnectionState, StatusPillTone> = {
 };
 
 const SOURCE_TEXT: Record<'database' | 'env', string> = {
-  database: 'Conexão salva no Mirante.',
+  database: 'Conexão salva no HorsePass.',
   env: 'Conexão vinda do ambiente do servidor. Salvar aqui passa a usar esta.',
 };
 

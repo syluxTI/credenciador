@@ -119,7 +119,7 @@ export function TicketScreenBody({
           </div>
           <div className="grid gap-2" data-testid="label-preview">
             <p className="text-label font-semibold tracking-widest text-fg-muted uppercase">Etiqueta do crachá</p>
-            <div className="grid justify-items-center overflow-hidden rounded-2xl bg-shadow p-3">
+            <div className="grid justify-items-center overflow-hidden rounded-2xl bg-(--ink-2) p-3">
               <div className="max-w-full">
                 <BadgeLabelView
                   name={label.name}

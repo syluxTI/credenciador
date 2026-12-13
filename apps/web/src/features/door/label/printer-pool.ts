@@ -14,7 +14,7 @@ import {
 } from './local-agent';
 import { printLabels } from './print';
 
-const CONFIG_KEY = 'mirante:printer-pool';
+const CONFIG_KEY = 'horsepass:printer-pool';
 export const ALIAS_MAX = 40;
 export const POOL_REFRESH_MS = 5_000;
 
@@ -26,7 +26,7 @@ export const poolTiming = {
 };
 
 export const AGENT_MISSING_MESSAGE =
-  'O programa de impressão do Mirante não está respondendo neste computador. Feche e abra pelo atalho do Mirante.';
+  'O programa de impressão do HorsePass não está respondendo neste computador. Feche e abra pelo atalho do HorsePass.';
 export const NO_PRINTER_MESSAGE = 'Nenhuma impressora ligada neste computador. Confira os cabos e se elas estão ligadas.';
 export const NONE_ENABLED_MESSAGE = 'Nenhuma impressora marcada para uso neste computador.';
 

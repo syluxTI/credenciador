@@ -1,5 +1,9 @@
+import { Tv } from 'lucide-react';
+import { Link } from 'react-router';
 import { formatNumber, formatPercent } from '@/lib/format';
-import { EnergyBar, ErrorState, HourBars, LivePulse, RankingRow, Skeleton } from '@/design-system';
+import { ErrorState, HourBars, LivePulse, RankingRow, Skeleton } from '@/design-system';
+import { GoalPanel } from '@/features/goal/components/GoalPanel';
+import { SchedulePeek } from '@/features/schedule/components/SchedulePeek';
 import { useCurrentEvent } from '@/features/events/queries';
 import { Indicator, Section } from '../components/blocks';
 import { brl, brlShort, hourBarData, peakText } from '../helpers';
@@ -26,6 +30,19 @@ export default function OverviewPage() {
         <div className="flex flex-wrap items-center gap-3">
           <PeriodTabs period={period} onChange={setPeriod} days={days} />
           <ExportMenu period={period} datasets={OVERVIEW_EXPORTS} />
+          <SchedulePeek />
+          <Link
+            to="/telao"
+            aria-label="Abrir o telão"
+            title="Telão"
+            className={
+              'lente grid size-11 shrink-0 place-items-center rounded-full text-fg-muted ' +
+              'transition-[transform,background-color,color] duration-(--duration-slow) ease-standard ' +
+              'hover:rotate-90 hover:bg-(--fg) hover:text-(--canvas) [&_svg]:size-4 [&_svg]:stroke-[1.5]'
+            }
+          >
+            <Tv aria-hidden="true" />
+          </Link>
         </div>
       </header>
 
@@ -55,33 +72,7 @@ export default function OverviewPage() {
             <Indicator label="Sem credenciamento" value={brlShort(data.sales.directPaidCents)} hint="vendas sem tag" />
           </div>
 
-          <Section
-            title="Meta do evento"
-            aside={
-              data.goal.nextMilestone
-                ? `Faltam ${brlShort(data.goal.nextMilestone.remainingCents)} para ${data.goal.nextMilestone.prize}`
-                : data.goal.milestones.length > 0
-                  ? 'Todos os marcos atingidos'
-                  : undefined
-            }
-          >
-            <div className="rounded-2xl border border-line bg-surface p-5">
-              {data.goal.milestones.length === 0 ? (
-                <p className="text-body text-fg-muted">Nenhum marco cadastrado. O admin cadastra em Meta.</p>
-              ) : (
-                <EnergyBar
-                  paid={data.goal.paidCents}
-                  milestones={data.goal.milestones.map((m) => ({
-                    value: m.amountCents,
-                    label: m.prize,
-                    reached: m.reachedAt !== null || data.goal.paidCents >= m.amountCents,
-                    valueLabel: brlShort(m.amountCents),
-                  }))}
-                />
-              )}
-              <p className="mt-3 text-label text-fg-muted">Pago na meta: {brl(data.goal.paidCents)}</p>
-            </div>
-          </Section>
+          <GoalPanel meta={data.goal} />
 
           <div className="grid gap-8 lg:grid-cols-2">
             <Section title="Chegada do público">

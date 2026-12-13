@@ -44,10 +44,10 @@ export function OrderBuilder({ products, selection, onChange, disabled = false }
                   type="button"
                   onClick={() => remove(product.id)}
                   aria-label={`Remover ${product.name} do pedido`}
-                  className="grid size-[26px] place-items-center rounded-full text-shadow"
+                  className="grid size-[26px] place-items-center rounded-full text-(--canvas)"
                   style={{ backgroundColor: 'var(--ac)' }}
                 >
-                  <IconCheck size={16} strokeWidth={2.6} />
+                  <IconCheck size={14} strokeWidth={1.5} />
                 </button>
               )}
             </div>
@@ -65,14 +65,14 @@ export function OrderBuilder({ products, selection, onChange, disabled = false }
                     onClick={() => setCondition(product.id, condition)}
                     className={cn(
                       'flex flex-col items-start gap-0.5 rounded-md p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                      selected ? 'text-shadow' : 'border border-line bg-[var(--bg,transparent)] text-fg',
+                      selected ? 'text-(--canvas)' : 'border border-line bg-transparent text-fg',
                     )}
                     style={selected ? { backgroundColor: 'var(--ac)' } : undefined}
                   >
-                    <span className={cn('text-caption', selected ? 'font-semibold' : 'text-fg-muted')}>
+                    <span className={cn('text-caption', selected ? 'font-medium' : 'text-fg-muted')}>
                       {PAYMENT_CONDITION_LABELS[condition]}
                     </span>
-                    <span className="text-title tabular-nums" style={{ fontWeight: 800 }}>
+                    <span className="text-title tabular-nums font-semibold">
                       {cents === null ? 'Indisponível' : formatBRL(cents)}
                     </span>
                   </button>

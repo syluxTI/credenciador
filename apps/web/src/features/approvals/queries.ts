@@ -38,7 +38,7 @@ export interface DecideVars {
 }
 
 /** Domínios afetados por uma decisão de pagamento (a venda entra ou sai da meta, do ranking e do vendido). */
-const DECISION_DOMAINS = ['approvals', 'orders', 'goal', 'ranking', 'my-sales', 'payments', 'reports', 'notices'];
+const DECISION_DOMAINS = ['approvals', 'orders', 'goal', 'ranking', 'my-sales', 'payments', 'reports'];
 
 /** Aprova ou recusa (desconto ou cancelamento). */
 export function useDecideApproval() {

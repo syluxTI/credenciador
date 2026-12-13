@@ -40,7 +40,7 @@ function Editor({ knowledge }: { knowledge: AssistantKnowledge }) {
           </Badge>
           {!knowledge.apiKeyConfigured || !knowledge.content.trim() ? (
             <p className="w-full text-caption text-fg-subtle">
-              Sem chave ou sem base, a equipe vê "Atena indisponível".
+              Sem chave ou sem base, a equipe vê "b.ia indisponível".
             </p>
           ) : null}
         </CardContent>
@@ -52,7 +52,7 @@ function Editor({ knowledge }: { knowledge: AssistantKnowledge }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <InlineAlert tone="info">
-            A Atena responde só com este texto, o cardápio e o cronograma. Marque o que ainda não está definido com
+            A b.ia responde só com este texto, o cardápio e o cronograma. Marque o que ainda não está definido com
             [A CONFIRMAR]. O conteúdo fica apenas no banco de dados.
           </InlineAlert>
           <Textarea
@@ -78,7 +78,7 @@ function Editor({ knowledge }: { knowledge: AssistantKnowledge }) {
               disabled={!dirty || tooLong}
               onClick={() =>
                 save.mutate(content, {
-                  onSuccess: () => notify.success('Base da Atena salva'),
+                  onSuccess: () => notify.success('Base da b.ia salva'),
                   onError: (e) => notify.error('Não foi possível salvar', isApiError(e) ? e.message : undefined),
                 })
               }
@@ -96,7 +96,7 @@ export default function KnowledgeAdminPage() {
   const query = useKnowledge();
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Atena" description="Base de conhecimento usada nas respostas da assistente." />
+      <PageHeader title="b.ia" description="Base de conhecimento usada nas respostas da assistente." />
       {query.isPending ? (
         <Skeleton className="h-72 w-full" aria-label="Carregando a base" />
       ) : query.isError ? (

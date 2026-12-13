@@ -87,7 +87,7 @@ function PrinterRow({ printer, printedToday }: { printer: PoolPrinter; printedTo
         </div>
       ) : (
         <p className="text-label text-fg-muted">
-          O Windows ligou esta impressora sem o driver da Brother. Feche o Mirante e abra de novo pelo arquivo{' '}
+          O Windows ligou esta impressora sem o driver da Brother. Feche o HorsePass e abra de novo pelo arquivo{' '}
           {LAUNCHER_FILE_NAME}: ele instala o driver.
         </p>
       )}
@@ -117,9 +117,9 @@ export function PrinterPoolPanel() {
       {pool.agent === 'missing' ? (
         <InlineAlert tone="warning" title="Programa de impressão fechado" className="grid">
           <span className="grid gap-2" data-testid="pool-agent-missing">
-            Para usar duas ou três impressoras e saber em qual a etiqueta saiu, abra o Mirante pelo arquivo{' '}
+            Para usar duas ou três impressoras e saber em qual a etiqueta saiu, abra o HorsePass pelo arquivo{' '}
             {LAUNCHER_FILE_NAME}. Ele instala o driver da Brother e reconhece as impressoras sozinho. Sem ele, a
-            etiqueta sai só na impressora escolhida no Chrome. Se o Chrome perguntar se o Mirante pode acessar outros
+            etiqueta sai só na impressora escolhida no Chrome. Se o Chrome perguntar se o HorsePass pode acessar outros
             apps ou dispositivos deste computador, toque em Permitir.
             <span>
               <Button variant="primary" size="sm" leftIcon={<Download aria-hidden="true" />} onClick={() => downloadWindowsLauncher()}>
@@ -145,7 +145,7 @@ export function PrinterPoolPanel() {
 
       {pool.agent === 'ready' && pool.printers.length === 0 ? (
         <p className="text-body text-fg-muted" data-testid="pool-empty">
-          Nenhuma impressora Brother QL encontrada. Ligue as impressoras pelo USB e abra o Mirante de novo pelo atalho.
+          Nenhuma impressora Brother QL encontrada. Ligue as impressoras pelo USB e abra o HorsePass de novo pelo atalho.
         </p>
       ) : null}
 

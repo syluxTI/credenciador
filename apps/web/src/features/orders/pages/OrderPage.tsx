@@ -17,17 +17,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import {
-  Button,
-  ConfirmDialog,
-  ErrorState,
-  IconBack,
-  InlineAlert,
-  Skeleton,
-  Switch,
-  TicketSeal,
-  notify,
-} from '@/design-system';
+import { Glifo, Button, ConfirmDialog, ErrorState, IconBack, InlineAlert, notify, Skeleton, Switch, TicketSeal } from '@/design-system';
 import { useProducts } from '@/features/catalog/queries';
 import { CustomerDocuments } from '@/features/participants/components/CustomerDocuments';
 import { isApiError } from '@/lib/api';
@@ -435,10 +425,10 @@ function ClosedOrderView({ order }: { order: OrderDetail }) {
       <section
         aria-label="Resumo do pedido"
         className="flex flex-col gap-3.5 rounded-2xl p-[18px]"
-        style={{ backgroundColor: 'var(--acs)', border: '1.5px solid var(--act)' }}
+        style={{ backgroundColor: 'var(--acs)', border: '1px solid var(--line-strong)' }}
       >
         <div className="flex items-center gap-3">
-          <img src="/brand/asterisco_ouro.png" alt="" className="size-[34px]" draggable={false} />
+          <Glifo size={22} className="text-fg" />
           <div className="flex min-w-0 flex-col">
             <span className="text-overline">{EYEBROW[order.status]}</span>
             <span className="truncate text-h3">{order.seller ? `Tag de ${order.seller.displayName}` : 'Venda sem credenciamento'}</span>

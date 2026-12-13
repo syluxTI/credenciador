@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { CHANGE_PASSWORD_PATH, safeNextPath, WELCOME_PATH } from '@/app/paths';
-import { BrandLogo, Button, Field, InlineAlert, Input, PasswordInput } from '@/design-system';
+import { Button, Field, InlineAlert, Input, Logo, PasswordInput } from '@/design-system';
 import { usePublicConfig } from '@/features/events/queries';
 import { homeFor } from '../roles';
 import { loginErrorMessage } from '../login-errors';
@@ -53,20 +53,11 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-6 pb-9 pt-12">
       <div className="flex justify-center">
-        <BrandLogo brand="brl" height={34} />
+        <Logo height={20} />
       </div>
 
-      <header className="flex flex-col items-center gap-1 text-center">
-        <img
-          src="/brand/coruja_laranja.png"
-          alt=""
-          aria-hidden="true"
-          width={120}
-          height={120}
-          className="h-[120px] w-[120px] rounded-3xl"
-          draggable={false}
-        />
-        <h1 className="mt-2 text-h1 text-fg">Entrar no Mirante</h1>
+      <header className="flex flex-col items-center gap-2 text-center">
+        <h1 className="text-h1 text-fg">Entrar</h1>
         <p className="text-body text-fg-muted">Use o CPF, o WhatsApp ou o e-mail do seu cadastro.</p>
       </header>
 

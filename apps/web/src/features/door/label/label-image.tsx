@@ -20,7 +20,7 @@ const LINE_HEIGHT = 1.12;
 const TIER_PT = 6.5;
 const TIER_GAP = mm(1);
 const TIER_SPACING = (1.5 * LABEL_DPI) / 96;
-const FONT_FAMILY = "'Sora Variable', 'Sora', Arial, sans-serif";
+const FONT_FAMILY = "'Inter Variable', Arial, sans-serif";
 const MAX_LINES = 3;
 const BLACK_BELOW = 150;
 

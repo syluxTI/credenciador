@@ -44,11 +44,10 @@ const ACTION_GROUPS: { value: string; label: string }[] = [
   { value: 'discount.', label: 'Descontos' },
   { value: 'cancellation.', label: 'Cancelamentos' },
   { value: 'goal.', label: 'Meta' },
-  { value: 'product.', label: 'Cardápio' },
+  { value: 'product.', label: 'Produtos' },
   { value: 'schedule.', label: 'Cronograma' },
   { value: 'template.', label: 'Mensagens' },
-  { value: 'announcement.', label: 'Comunicados' },
-  { value: 'assistant.', label: 'Atena' },
+  { value: 'assistant.', label: 'b.ia' },
   { value: 'event.', label: 'Evento' },
 ];
 
@@ -175,7 +174,7 @@ export default function AuditPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Auditoria" description="Registro permanente de quem fez o quê, quando e de onde." />
+      <PageHeader title="Logs" description="Registro permanente de quem fez o quê, quando e de onde." />
       <FilterBar>
         <Select
           aria-label="Grupo de ações"

@@ -13,9 +13,9 @@ describe('guardas de rota', () => {
     expect(router.state.location.search).toBe('?next=%2Fclientes');
   });
 
-  it('"/" sem sessão mostra a abertura do Mirante com o botão Entrar', async () => {
+  it('"/" sem sessão mostra a abertura do HorsePass com o botão Entrar', async () => {
     const { router } = renderApp({ route: '/', session: null });
-    expect(await screen.findByRole('heading', { name: 'Mirante' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'HorsePass' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     expect(router.state.location.pathname).toBe('/');
   });
@@ -69,7 +69,6 @@ describe('guardas de rota', () => {
     [['CREDENTIALER'], '/credenciamento'],
     // Líder também credencia (edita dados do participante e inclui quem está fora da base).
     [['LEADER'], '/credenciamento'],
-    [['CREDENTIALER'], '/avisos'],
     [['LEADER'], '/aprovacoes'],
     [['LEADER'], '/painel/vendas'],
     [['LEADER'], '/painel/aprovacoes'],

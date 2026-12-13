@@ -1,10 +1,10 @@
 import { AGENT_PORT, AGENT_VERSION } from './local-agent';
-import agentSource from './mirante-agent.ps1?raw';
-import launcherSource from './mirante-launcher.ps1?raw';
-import setupSource from './mirante-setup.ps1?raw';
+import agentSource from './horsepass-agent.ps1?raw';
+import launcherSource from './horsepass-launcher.ps1?raw';
+import setupSource from './horsepass-setup.ps1?raw';
 
-export const LAUNCHER_FILE_NAME = 'Mirante-Impressao.cmd';
-export const LAUNCHER_PROFILE_DIR = 'C:\\MiranteImpressao';
+export const LAUNCHER_FILE_NAME = 'HorsePass-Impressao.cmd';
+export const LAUNCHER_PROFILE_DIR = 'C:\\HorsePassImpressao';
 export const BROTHER_DRIVER_URL = 'https://download.brother.com/welcome/dlfp101277/bsq16aw1101cptb.exe';
 
 const fill = (source: string, values: Record<string, string>): string =>

@@ -200,13 +200,13 @@ describe('atalho do Windows com instalador e programa de impressão', () => {
     expect(script).not.toMatch(/__[A-Z_]+__/);
   });
 
-  it('instala o driver da Brother, sobe o programa só para este Mirante e abre o Chrome do host', () => {
+  it('instala o driver da Brother, sobe o programa só para este HorsePass e abre o Chrome do host', () => {
     expect(script).toContain('https://download.brother.com/');
     expect(script).toContain("Brother Industries");
     expect(script).toContain("$allowedOrigins = @('https://mirante.exemplo'.Split(',')");
     expect(script).toContain('http://127.0.0.1:$agentPort/');
     expect(script).toContain("$url = 'https://mirante.exemplo/credenciamento/impressao'");
-    expect(script).toContain("$profileDir = 'C:\\MiranteImpressao'");
+    expect(script).toContain("$profileDir = 'C:\\HorsePassImpressao'");
     expect(script).toContain("'--kiosk-printing'");
     expect(script).toContain('msedge.exe');
   });

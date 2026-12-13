@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LivePulse } from '@/design-system';
+import { LivePulse, Logo } from '@/design-system';
 import { homeFor } from '@/features/auth/roles';
 import { useSession } from '@/features/auth/session';
 import { useCurrentEvent } from '@/features/events/queries';
@@ -46,7 +46,7 @@ export default function WelcomePage() {
   const dayOfMonth = today ? Number(today.date.slice(8, 10)) : null;
   const pill = today?.isLive
     ? `Evento ativo${dayOfMonth ? ` · Dia ${dayOfMonth}` : ''}`
-    : (event.data?.name ?? 'Mirante');
+    : (event.data?.name ?? 'HorsePass');
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-7 bg-canvas px-7 pb-11 pt-16">
@@ -58,15 +58,14 @@ export default function WelcomePage() {
           {today?.isLive ? <LivePulse label={pill} /> : <span className="font-semibold text-fg">{pill}</span>}
         </span>
         <h1 className="text-[26px] font-light text-fg-muted">Boas-vindas ao</h1>
-        <img src="/brand/experience_escuro.png" alt="Experience" className="so-escuro h-auto w-[300px]" />
-        <img src="/brand/experience_claro.png" alt="Experience" className="so-claro h-auto w-[300px]" />
+        <Logo height={30} />
         <p className="text-[18px] font-semibold text-fg">
           {user ? `${user.firstName}, bora fazer história hoje.` : 'Bora fazer história hoje.'}
         </p>
       </div>
       <div className="flex flex-col gap-3.5">
         <div className="h-[3px] overflow-hidden rounded-[3px] bg-surface-muted" aria-hidden="true">
-          <div className="h-[3px] animate-avanca [animation-fill-mode:forwards] bg-[#ef8219]" />
+          <div className="h-[3px] animate-avanca [animation-fill-mode:forwards] bg-(--fg)" />
         </div>
         <button
           type="button"

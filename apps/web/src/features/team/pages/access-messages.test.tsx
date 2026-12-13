@@ -88,7 +88,7 @@ describe('Equipe: envio de acessos pelo WhatsApp (lote)', () => {
     await user.click(await screen.findByRole('button', { name: 'Enviar acessos pelo WhatsApp' }));
     const sheet = await screen.findByRole('dialog', { name: 'Enviar acessos pelo WhatsApp' });
     expect(await within(sheet).findByText('3 pessoas vão receber')).toBeInTheDocument();
-    expect(within(sheet).getByText(/liberadas, com WhatsApp, que ainda não entraram no Mirante/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/liberadas, com WhatsApp, que ainda não entraram no HorsePass/)).toBeInTheDocument();
     expect(within(sheet).getByText('Conectado')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Enviar para 3 pessoas' }));
     expect(calls).toHaveLength(0);

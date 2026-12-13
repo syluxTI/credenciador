@@ -181,7 +181,7 @@ export default function InviteAcceptPage() {
 
         <div className="mt-auto flex flex-col gap-4">
           <p className="text-[13px] leading-[1.5] text-fg-muted">
-            Depois de entrar, adicione o Mirante à tela de início para receber os avisos de venda e da meta.
+            Depois de entrar, adicione o HorsePass à tela de início para receber os avisos de venda e da meta.
           </p>
           <Button
             type="submit"

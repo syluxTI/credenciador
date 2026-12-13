@@ -1,4 +1,4 @@
-import { formatBRL, formatBRLCompact, type GoalStatus, type RankingEntry, type RankingSort } from '@credenciador/shared';
+import { formatBRL, formatBRLCompact, type GoalStatus, type Milestone, type RankingEntry, type RankingSort } from '@credenciador/shared';
 import type { EnergyMilestone } from '@/design-system';
 
 /** Marcos da API no formato da barra de energia (valor em centavos; o texto do marco é o prêmio do banco). */
@@ -63,3 +63,18 @@ export function entryValue(entry: RankingEntry, sort: RankingSort, compact = fal
   return compact ? formatBRLCompact(entry.paidCents) : formatBRL(entry.paidCents);
 }
 
+
+export type SituacaoMarco = 'sucesso' | 'falha' | 'andamento';
+
+/**
+ * Situação de um marco, que é o que dá cor à pílula:
+ *  sucesso    (verde) — já foi atingido;
+ *  falha      (vermelho) — a janela da meta terminou e ele não foi atingido;
+ *  andamento  (cinza) — ainda dá tempo.
+ */
+export function situacaoDoMarco(marco: Milestone, goal: GoalStatus, agora = new Date()): SituacaoMarco {
+  if (marco.reachedAt !== null || goal.paidCents >= marco.amountCents) return 'sucesso';
+  const fim = goal.windowEnd;
+  if (fim && agora.toISOString().slice(0, 10) > fim) return 'falha';
+  return 'andamento';
+}

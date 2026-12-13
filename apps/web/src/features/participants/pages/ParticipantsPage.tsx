@@ -23,7 +23,7 @@ const CHIP_BASE = 'min-h-9 rounded-full px-3.5 text-caption font-bold active:opa
 
 /** Estilo do chip por faixa (protótipo Busca): VIP ouro, Gold laranja suave, Silver superfície forte. */
 function chipStyle(tier: 'VIP' | 'GOLD' | 'SILVER' | null, active: boolean): React.CSSProperties {
-  if (tier === 'VIP') return { backgroundColor: '#ffcd01', color: '#1d1d1b', opacity: active ? 1 : 0.55 };
+  if (tier === 'VIP') return { backgroundColor: 'var(--fg)', color: 'var(--canvas)', opacity: active ? 1 : 0.55 };
   if (tier === 'GOLD') return { backgroundColor: 'var(--was)', color: 'var(--tx)', opacity: active ? 1 : 0.7 };
   return { backgroundColor: 'var(--sf2)', color: 'var(--tx)', opacity: active ? 1 : 0.8 };
 }
@@ -96,8 +96,8 @@ export default function ParticipantsPage() {
           type="button"
           aria-label="Ler QR do crachá"
           onClick={() => setScanning(true)}
-          className="grid size-[52px] shrink-0 place-items-center rounded-2xl text-[#1d1d1b] active:opacity-80"
-          style={{ backgroundColor: '#ffcd01' }}
+          className="grid size-[52px] shrink-0 place-items-center rounded-full text-(--canvas) active:opacity-80"
+          style={{ backgroundColor: 'var(--fg)' }}
         >
           <IconQr size={24} />
         </button>

@@ -84,7 +84,7 @@ export function AccessMessagesSheet({ open, onOpenChange }: { open: boolean; onO
             <section className="grid gap-2 rounded-2xl border border-line bg-surface p-4">
               <p className="text-title font-bold text-fg">{plural(targets, 'pessoa vai receber', 'pessoas vão receber')}</p>
               <p className="text-body text-fg-muted">
-                Só entram as pessoas liberadas, com WhatsApp, que ainda não entraram no Mirante e sem convite válido enviado.
+                Só entram as pessoas liberadas, com WhatsApp, que ainda não entraram no HorsePass e sem convite válido enviado.
               </p>
               {confirming ? (
                 <div className="grid gap-3 pt-1">

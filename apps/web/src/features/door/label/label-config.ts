@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'mirante:print-labels';
+const KEY = 'horsepass:print-labels';
 
 /**
  * Padrão: DESLIGADO em todo aparelho. Só vira computador de impressão (host) quem liga de propósito na tela do host
@@ -82,7 +82,7 @@ export function useLastPrint(): LastPrint | null {
 }
 
 // ── Destino da impressão remota (só em aparelho que não imprime) ─────────────
-const TARGET_KEY = 'mirante:print-target';
+const TARGET_KEY = 'horsepass:print-target';
 /** Valor guardado para "Qualquer computador do portão". */
 export const ANY_STATION = 'any';
 

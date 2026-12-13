@@ -66,10 +66,10 @@ describe('Convite de instalação no celular', () => {
     renderApp({ route: '/entrar', session: null });
     const prompt = fireInstallEvent('accepted');
     await wait();
-    expect(await screen.findByText('Instale o Mirante', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Instale o HorsePass', {}, { timeout: 5000 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Instalar agora' }));
     expect(prompt).toHaveBeenCalled();
-    await vi.waitFor(() => expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument());
     expect(Number(localStorage.getItem(KEY))).toBeGreaterThan(Date.now() + 365 * 86400_000);
   });
 
@@ -79,7 +79,7 @@ describe('Convite de instalação no celular', () => {
     fireInstallEvent('dismissed');
     await wait();
     await userEvent.click(await screen.findByRole('button', { name: 'Instalar agora' }, { timeout: 5000 }));
-    await vi.waitFor(() => expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument());
     expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 
@@ -109,19 +109,19 @@ describe('Convite de instalação no celular', () => {
     setUa(DESKTOP);
     const a = renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
     a.unmount();
 
     setUa(ANDROID, true);
     const b = renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
     b.unmount();
 
     setUa(ANDROID);
     renderApp({ route: '/credenciamento', session: 'CREDENTIALER' });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
   });
 
   it('"Agora não" persiste por 7 dias', async () => {
@@ -136,13 +136,13 @@ describe('Convite de instalação no celular', () => {
     resetInviteForTests();
     const b = renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
     b.unmount();
     resetInviteForTests();
     vi.setSystemTime(Date.now() + 7 * 86400_000 + 60_000);
     renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(await screen.findByText('Instale o Mirante', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Instale o HorsePass', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('iPadOS (Macintosh com toque) mostra os passos de iOS', async () => {
@@ -160,14 +160,14 @@ describe('Convite de instalação no celular', () => {
     setUa('Mozilla/5.0 (Linux; Android 14; SM-X700) AppleWebKit/537.36 Chrome/126.0 Safari/537.36');
     renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
   });
 
   it('/instalar não recebe o convite', async () => {
     setUa(IPHONE);
     renderApp({ route: '/instalar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
   });
 
   it('fullscreen e minimal-ui contam como instalado', async () => {
@@ -176,7 +176,7 @@ describe('Convite de instalação no celular', () => {
     window.matchMedia = (q: string) => ({ ...base(q), matches: q.includes('display-mode: fullscreen') });
     renderApp({ route: '/entrar', session: null });
     await wait();
-    expect(screen.queryByText('Instale o Mirante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Instale o HorsePass')).not.toBeInTheDocument();
   });
 
   it('appinstalled grava a supressão permanente', () => {

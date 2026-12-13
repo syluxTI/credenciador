@@ -25,7 +25,7 @@ export function PeriodTabs({ period, onChange, days }: { period: ReportPeriod; o
             onClick={() => onChange(value)}
             className={cn(
               '-mb-px min-h-11 border-b-2 text-label font-semibold',
-              active ? 'border-[#ffcd01] text-fg' : 'border-transparent text-fg-muted hover:text-fg',
+              active ? 'border-(--fg) text-fg' : 'border-transparent text-fg-muted hover:text-fg',
             )}
           >
             {periodLabel(value, days)}

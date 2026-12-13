@@ -73,7 +73,7 @@ export function ProgressStep({ imp }: { imp: Import }) {
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button asChild>
-          <Link to={`/painel/participantes?importId=${imp.id}`}>Ver clientes da importação</Link>
+          <Link to={`/painel/ingressos?aba=participantes&importId=${imp.id}`}>Ver clientes da importação</Link>
         </Button>
         <Button variant="secondary" asChild>
           <Link to={`/painel/ingressos?importId=${imp.id}`}>Ver ingressos da importação</Link>

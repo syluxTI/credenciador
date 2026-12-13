@@ -1,5 +1,5 @@
-import type { MessageTemplate, WhatsappCompose } from '@credenciador/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import type { WhatsappCompose } from '@credenciador/shared';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -26,10 +26,6 @@ const compose = (over: Partial<WhatsappCompose> = {}): WhatsappCompose => ({
   ],
   lastContact: null,
   ...over,
-});
-
-const template = (over: Partial<MessageTemplate> = {}): MessageTemplate => ({
-  id: T1, name: 'Apresentação', body: 'Oi, {primeiro_nome}!', suggestion: 'NO_ORDER', isLocked: false, isActive: true, sortOrder: 1, updatedAt: NOW, ...over,
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -85,40 +81,5 @@ describe('WhatsApp por modelo', () => {
     server.use(http.get(`*${API}/participants/${CUSTOMER}/whatsapp`, () => HttpResponse.json(errorBody(500, 'INTERNAL_ERROR', 'x'), { status: 500 })));
     renderApp({ route: `/clientes/${CUSTOMER}/whatsapp`, session: 'SELLER' });
     expect(await screen.findByRole('button', { name: 'Tentar novamente' }, { timeout: 5000 })).toBeInTheDocument();
-  });
-});
-
-describe('Modelos de mensagem (painel)', () => {
-  it('lista, recusa variável desconhecida, mostra a prévia e cria o modelo', async () => {
-    const items = [template(), template({ id: T2, name: 'Proposta', isLocked: true, suggestion: null, sortOrder: 2 })];
-    let created: Record<string, unknown> | null = null;
-    server.use(
-      http.get(`*${API}/message-templates`, () => HttpResponse.json({ items })),
-      http.post(`*${API}/message-templates`, async ({ request }) => {
-        created = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json(template({ id: '0197a000-0000-7000-8000-0000000000e3', name: 'Novo' }), { status: 201 });
-      }),
-    );
-    renderApp({ route: '/painel/mensagens', session: 'ADMIN' });
-    expect(await screen.findByText('Apresentação', undefined, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByText('Travado')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Novo modelo' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Nome do modelo'), 'Novo');
-    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Texto' }), 'Oi, {{nome_inventado}');
-    expect(within(dialog).getByText(/Variável desconhecida/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Criar modelo' })).toBeDisabled();
-
-    await userEvent.clear(within(dialog).getByRole('textbox', { name: 'Texto' }));
-    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Texto' }), 'Oi, {{primeiro_nome}!');
-    expect(within(dialog).getByTestId('template-preview')).toHaveTextContent('Oi, Maria!');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Criar modelo' }));
-    await waitFor(() => expect(created).toMatchObject({ name: 'Novo', body: 'Oi, {primeiro_nome}!', suggestion: null, isLocked: false, isActive: true }));
-  });
-
-  it('só o administrador acessa a tela de modelos', async () => {
-    renderApp({ route: '/painel/mensagens', session: 'SELLER' });
-    await waitFor(() => expect(screen.queryByText('Mensagens do WhatsApp')).not.toBeInTheDocument());
   });
 });

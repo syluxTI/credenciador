@@ -181,6 +181,53 @@ describe('Painel', () => {
     expect(screen.queryByTestId('customer-documents')).not.toBeInTheDocument();
   });
 
+  it('visão geral: o ícone de calendário abre o cronograma em folha lateral', async () => {
+    server.use(
+      http.get(`*${API}/reports/overview`, () => HttpResponse.json(overview())),
+      http.get(`*${API}/schedule`, () =>
+        HttpResponse.json({
+          eventName: 'Evento Teste',
+          info: { venue: null, capacity: null, cashierLocation: null, ticketTypes: [] },
+          days: [
+            {
+              date: '2026-11-20',
+              label: 'Dia 1',
+              weekdayLabel: 'sexta, 20/11',
+              isToday: true,
+              items: [
+                {
+                  id: 'cccccccc-cccc-4ccc-8ccc-cccccccccc08',
+                  day: '2026-11-20',
+                  startTime: '09:00',
+                  endTime: null,
+                  title: 'Abertura do credenciamento',
+                  speaker: null,
+                  location: 'Balcão A',
+                  isHighlight: false,
+                  sortOrder: 0,
+                  isNow: true,
+                  updatedAt: NOW,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderApp({ route: '/painel', session: 'ADMIN' });
+    await screen.findByText('1.284');
+    await user.click(screen.getByRole('button', { name: 'Ver o cronograma' }));
+    const folha = await screen.findByRole('dialog');
+    expect(await within(folha).findByText('Abertura do credenciamento')).toBeInTheDocument();
+    expect(within(folha).getByText('Balcão A')).toBeInTheDocument();
+    expect(within(folha).getByRole('link', { name: 'Editar o cronograma' })).toHaveAttribute(
+      'href',
+      '/painel/cronograma',
+    );
+    await user.click(within(folha).getByRole('button', { name: 'Fechar o cronograma' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('líder não abre a visão geral (só o admin)', async () => {
     renderApp({ route: '/painel', session: 'LEADER' });
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Visão geral' })).not.toBeInTheDocument());

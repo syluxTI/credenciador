@@ -5,8 +5,8 @@ import {
 } from '@vite-pwa/assets-generator/config';
 
 /**
- * Icones (favicon, app instalado, maskable, apple-touch) + splash screens do iOS gerados a partir da CORUJA
- * (public/icone-coruja.png: coruja oficial sobre o fundo #131312 embutido na propria imagem).
+ * Icones (favicon, app instalado, maskable, apple-touch) + splash screens do iOS gerados a partir da MARCA
+ * (public/icone-horsepass.png: quadrado Ink com a marca em Paper, gerado da arte oficial).
  * Usado pelo vite-plugin-pwa (opcao `pwaAssets: { config: true }`): os PNGs sao gerados no build
  * direto em dist/ (nada de binario versionado) e os <link> entram sozinhos no index.html.
  */
@@ -15,16 +15,16 @@ export default defineConfig({
   preset: combinePresetAndAppleSplashScreens(
     {
       ...minimal2023Preset,
-      // O PNG ja e "sangrado" (fundo ate a borda). O maskable ganha folga para a zona segura (circulo de 80%)
-      // e o fundo e o mesmo da coruja, para nao aparecer moldura.
+      // A arte ja e "sangrada" (fundo ate a borda). O maskable ganha folga para a zona segura (circulo de 80%)
+      // e o fundo e o mesmo Ink da marca, para nao aparecer moldura.
       transparent: { ...minimal2023Preset.transparent, padding: 0 },
-      maskable: { ...minimal2023Preset.maskable, padding: 0.22, resizeOptions: { background: '#131312' } },
-      apple: { ...minimal2023Preset.apple, padding: 0.08, resizeOptions: { background: '#131312' } },
+      maskable: { ...minimal2023Preset.maskable, padding: 0.22, resizeOptions: { background: '#08080a' } },
+      apple: { ...minimal2023Preset.apple, padding: 0.08, resizeOptions: { background: '#08080a' } },
     },
     {
       padding: 0.42,
-      resizeOptions: { background: '#131312', fit: 'contain' },
-      darkResizeOptions: { background: '#131312', fit: 'contain' },
+      resizeOptions: { background: '#08080a', fit: 'contain' },
+      darkResizeOptions: { background: '#08080a', fit: 'contain' },
       linkMediaOptions: { log: true, addMediaScreen: true, basePath: '/', xhtml: false },
       png: { compressionLevel: 9, quality: 60 },
       // ARMADILHA: na integracao com o vite-plugin-pwa o nome NAO pode ter subpasta
@@ -71,5 +71,5 @@ export default defineConfig({
       'iPhone SE 4.7"',
     ],
   ),
-  images: ['public/icone-coruja.png'],
+  images: ['public/icone-horsepass.png'],
 });

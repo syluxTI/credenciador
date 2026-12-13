@@ -64,7 +64,7 @@ const IOS_STEPS: Step[] = [
   {
     icon: CircleCheck,
     title: 'Confirme com "Adicionar"',
-    text: 'No iOS 26, deixe ligada a opção "Abrir como App Web" para o Mirante abrir em tela cheia, sem a barra do Safari.',
+    text: 'No iOS 26, deixe ligada a opção "Abrir como App Web" para o HorsePass abrir em tela cheia, sem a barra do Safari.',
   },
 ];
 
@@ -82,7 +82,7 @@ const ANDROID_STEPS: Step[] = [
   {
     icon: CircleCheck,
     title: 'Abra pelo ícone',
-    text: 'O ícone do Mirante aparece na tela inicial. Abra por ele para entrar mais rápido.',
+    text: 'O ícone do HorsePass aparece na tela inicial. Abra por ele para entrar mais rápido.',
   },
 ];
 
@@ -95,7 +95,7 @@ const DESKTOP_STEPS: Step[] = [
   {
     icon: EllipsisVertical,
     title: 'Ou use o menu do navegador',
-    text: 'Abra o menu e escolha "Instalar Mirante" (Chrome) ou "Aplicativos > Instalar este site como um aplicativo" (Edge).',
+    text: 'Abra o menu e escolha "Instalar HorsePass" (Chrome) ou "Aplicativos > Instalar este site como um aplicativo" (Edge).',
   },
 ];
 
@@ -120,12 +120,12 @@ export default function InstallPage() {
       <PageHeader
         back
         title="Instalar o aplicativo"
-        description="Abra o Mirante em tela cheia e receba os avisos de venda e da meta."
+        description="Abra o HorsePass em tela cheia e receba os avisos de venda e da meta."
       />
       <div className="flex flex-col gap-4">
         {standalone ? (
           <InlineAlert tone="success" title="Aplicativo já instalado">
-            Você está usando o Mirante como aplicativo. Nada mais a fazer.
+            Você está usando o HorsePass como aplicativo. Nada mais a fazer.
           </InlineAlert>
         ) : null}
         {canPrompt && !standalone ? (
@@ -165,7 +165,7 @@ export default function InstallPage() {
         </Tabs>
 
         <p className="text-caption text-fg-muted">
-          Instalar é opcional: o Mirante funciona no navegador. Os avisos no celular exigem o app na tela de início.
+          Instalar é opcional: o HorsePass funciona no navegador. Os avisos no celular exigem o app na tela de início.
         </p>
       </div>
     </div>

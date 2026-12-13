@@ -1,14 +1,10 @@
 import {
   Banknote,
-  CalendarDays,
   Cpu,
+  FileSignature,
   FileUp,
-  Flag,
-  Megaphone,
-  MessageSquareText,
   Monitor,
   Package,
-  Printer,
   ScanLine,
   Send,
   ScrollText,
@@ -46,7 +42,6 @@ const SECTIONS: { title: string; links: SettingsLink[] }[] = [
         description: 'Ligar este computador como host, dar o nome e baixar o atalho do Windows',
         icon: <Monitor />,
       },
-      { to: '/painel/etiquetas', title: 'Etiquetas em lote', description: 'Imprimir os crachás de uma categoria', icon: <Printer /> },
     ],
   },
   {
@@ -55,34 +50,29 @@ const SECTIONS: { title: string; links: SettingsLink[] }[] = [
       { to: '/painel/equipe', title: 'Usuários da equipe', description: 'Perfis, convites, bloqueio e times', icon: <UserCog /> },
       { to: '/painel/equipe/nova', title: 'Cadastrar pessoa', description: 'Nova pessoa da equipe com convite', icon: <UserPlus /> },
       { to: '/painel/equipe', title: 'Enviar acessos da equipe', description: 'Convites de primeiro acesso pelo WhatsApp', icon: <Send /> },
-      { to: '/painel/auditoria', title: 'Auditoria', description: 'Quem fez o quê e quando', icon: <ScrollText /> },
+      { to: '/painel/auditoria', title: 'Logs', description: 'Quem fez o quê e quando', icon: <ScrollText /> },
     ],
   },
   {
     title: 'Evento e vendas',
     links: [
       { to: '/painel/evento', title: 'Evento', description: 'Datas, horários e dados do evento', icon: <Settings2 /> },
-      { to: '/painel/cardapio', title: 'Cardápio', description: 'Produtos e condições de preço', icon: <Package /> },
-      { to: '/painel/meta', title: 'Meta e prêmios', description: 'Marcos da meta coletiva', icon: <Flag /> },
-      { to: '/painel/cronograma', title: 'Cronograma', description: 'Programação dos dias', icon: <CalendarDays /> },
-      { to: '/painel/financeiro', title: 'Financeiro', description: 'Pagamentos e conferência', icon: <Banknote /> },
+      { to: '/painel/cardapio', title: 'Produtos', description: 'Produtos e condições de preço', icon: <Package /> },
+      { to: '/painel/vendas?aba=pagamentos', title: 'Pagamentos', description: 'Conferência do caixa dentro de Vendas', icon: <Banknote /> },
     ],
   },
   {
     title: 'Comunicação',
-    links: [
-      { to: '/painel/comunicados', title: 'Comunicados', description: 'Avisos para a equipe', icon: <Megaphone /> },
-      { to: '/painel/mensagens', title: 'Mensagens', description: 'Modelos de WhatsApp', icon: <MessageSquareText /> },
-      { to: '/painel/atena', title: 'Atena', description: 'Base de conhecimento da assistente', icon: <Cpu /> },
-    ],
+    links: [{ to: '/painel/atena', title: 'b.ia', description: 'Base de conhecimento da assistente', icon: <Cpu /> }],
   },
   {
     title: 'Participantes e credenciamento',
     links: [
-      { to: '/painel/participantes', title: 'Participantes', description: 'Clientes e dados de contato', icon: <Users /> },
+      { to: '/painel/ingressos?aba=participantes', title: 'Participantes', description: 'Clientes e dados de contato', icon: <Users /> },
       { to: '/painel/ingressos', title: 'Ingressos', description: 'QR Code, reemissão e revogação', icon: <Ticket /> },
+      { to: '/painel/ingressos?aba=contratos', title: 'Contratos', description: 'Etapa do contrato de cada pedido', icon: <FileSignature /> },
       { to: '/painel/importacoes', title: 'Importações', description: 'Planilhas de participantes', icon: <FileUp /> },
-      { to: '/painel/credenciamentos', title: 'Credenciamentos', description: 'Entradas registradas na porta', icon: <ScanLine /> },
+      { to: '/painel/credenciamento?aba=historico', title: 'Credenciamentos', description: 'Entradas registradas na porta', icon: <ScanLine /> },
     ],
   },
 ];
@@ -123,7 +113,7 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
   }, [pathname, onOpenChange]);
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Configurações" description="Tudo o que o admin configura no Mirante.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Configurações" description="Tudo o que o admin configura no HorsePass.">
       <div className="grid gap-5" data-testid="settings-sheet">
         {SECTIONS.map((section) => (
           <section key={section.title} className="grid gap-1" aria-label={section.title}>
@@ -147,12 +137,22 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
  * Botão "Configurações" (engrenagem): só para o ADMIN. `kind` adapta ao lugar: ícone no topo do Início, item do menu
  * do painel no celular ou linha do menu lateral no computador.
  */
-export function SettingsButton({ kind = 'icon' }: { kind?: 'icon' | 'chip' | 'sidebar' }) {
+export function SettingsButton({ kind = 'icon' }: { kind?: 'icon' | 'chip' | 'sidebar' | 'rail' }) {
   const { roles } = useSession();
   const [open, setOpen] = useState(false);
   if (!roles.includes('ADMIN')) return null;
   const button =
-    kind === 'icon' ? (
+    kind === 'rail' ? (
+      <button
+        type="button"
+        aria-label="Configurações"
+        title="Configurações"
+        onClick={() => setOpen(true)}
+        className="grid size-10 shrink-0 place-items-center rounded-xl text-fg-muted hover:bg-[color-mix(in_srgb,transparent,var(--fg)_6%)] hover:text-fg [&_svg]:size-[18px] [&_svg]:stroke-[1.75]"
+      >
+        <Settings aria-hidden="true" />
+      </button>
+    ) : kind === 'icon' ? (
       <button
         type="button"
         aria-label="Configurações"

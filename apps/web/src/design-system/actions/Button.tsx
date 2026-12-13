@@ -5,27 +5,45 @@ import { cn } from '../utils/cn';
 import { PRESSED } from '../utils/tokens';
 import { Spinner } from '../feedback/Spinner';
 
+/*
+ * Botão do sistema (DS §06). Tudo é pílula (999px): nenhum canto vivo em elemento interativo.
+ * O primário é Paper cheio sobre Ink (e Ink cheio sobre Paper) — a monocromia não admite cor de marca.
+ * O "glass" é o vidro-lente de exemplos/button: quinas claras opostas, anel interno e brilho diagonal.
+ * Acentos de estado não preenchem botão (DS §02): "danger" e "success" sinalizam na borda e no texto.
+ */
 const buttonStyles = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-bold ' +
-    'transition-[transform,background-color,box-shadow,filter] duration-(--duration-fast) ease-standard ' +
-    'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-busy:cursor-progress',
+  'group/btn relative isolate inline-flex select-none items-center justify-center gap-2 whitespace-nowrap ' +
+    'rounded-full lente-hover disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ' +
+    'aria-busy:cursor-progress hover:not-disabled:-translate-y-0.5',
   {
     variants: {
       variant: {
         primary:
-          'bg-(--cta) text-cta-text hover:bg-(--cta-hover) disabled:hover:bg-(--cta)',
-        brand: 'bg-brand text-on-brand hover:bg-brand-hover',
-        secondary: 'border border-line bg-surface text-fg hover:bg-[color-mix(in_srgb,var(--surface),var(--fg)_6%)]',
-        dashed: 'border-[1.5px] border-dashed border-(--mu) bg-transparent text-fg hover:bg-[color-mix(in_srgb,transparent,var(--fg)_6%)]',
-        ghost: 'bg-transparent text-fg hover:bg-[color-mix(in_srgb,transparent,var(--fg)_7%)]',
-        danger: 'bg-vanguard text-white hover:bg-[#7a000b]',
-        success: 'bg-green text-shadow hover:bg-[#7aa840]',
+          'bg-(--cta) text-cta-text hover:not-disabled:scale-[1.04] hover:not-disabled:shadow-glow ' +
+          'disabled:hover:bg-(--cta)',
+        brand:
+          'bg-brand text-on-brand hover:not-disabled:scale-[1.04] hover:not-disabled:shadow-glow',
+        glass: 'lente refracao text-fg hover:not-disabled:scale-[1.03]',
+        secondary:
+          'border border-line bg-transparent text-fg-muted hover:not-disabled:scale-[1.03] ' +
+          'hover:not-disabled:border-(--fg) hover:not-disabled:text-fg',
+        dashed:
+          'border border-dashed border-line-strong bg-transparent text-fg-muted ' +
+          'hover:not-disabled:border-(--fg) hover:not-disabled:text-fg',
+        ghost: 'bg-transparent text-fg-muted hover:not-disabled:bg-brand-soft hover:not-disabled:text-fg',
+        danger:
+          'border border-(--danger) bg-danger-soft text-danger-text hover:not-disabled:scale-[1.03] ' +
+          'hover:not-disabled:shadow-[0_0_34px_color-mix(in_srgb,var(--danger)_28%,transparent)]',
+        success:
+          'border border-(--success) bg-success-soft text-success-text hover:not-disabled:scale-[1.03] ' +
+          'hover:not-disabled:shadow-[0_0_34px_color-mix(in_srgb,var(--success)_28%,transparent)]',
       },
+      /* Medidas do DS: 15-17px de texto, 28-32px de respiro lateral, peso 500/600. */
       size: {
-        sm: 'h-9 px-4 text-label pointer-coarse:h-11',
-        md: 'h-11 px-5 text-body',
-        lg: 'h-12 px-6 text-body-lg',
-        xl: 'h-14 px-8 text-title',
+        sm: 'h-10 px-5 text-label font-medium pointer-coarse:h-11',
+        md: 'h-12 px-7 text-[0.9375rem] font-medium',
+        lg: 'h-13 px-8 text-[1rem] font-medium',
+        xl: 'h-14 px-9 text-[1.0625rem] font-semibold',
       },
       fullWidth: { true: 'w-full', false: '' },
     },
@@ -42,7 +60,7 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
-/** Botão do sistema. "primary" (ouro BRL, texto #1D1D1B) é o CTA único da tela; "xl" tem 56px. */
+/** Botão do sistema. "primary" é o CTA único da tela; "xl" tem 56px. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     variant,
@@ -80,6 +98,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       onClick={handleClick}
       {...rest}
     >
+      {variant === 'glass' ? (
+        <>
+          <span aria-hidden="true" className="lente-brilho" />
+          <span aria-hidden="true" className="lente-anel" />
+        </>
+      ) : null}
       {loading ? <Spinner size="sm" decorative /> : leftIcon}
       <Slot.Slottable>{children}</Slot.Slottable>
       {!loading ? rightIcon : null}

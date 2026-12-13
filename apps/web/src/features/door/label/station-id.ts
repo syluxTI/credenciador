@@ -1,7 +1,7 @@
 import { newRequestId } from '@/lib/uuid';
 import { deleteStation } from './remote-api';
 
-const STATION_ID_KEY = 'mirante:print-station-id';
+const STATION_ID_KEY = 'horsepass:print-station-id';
 
 let memoryId: string | null = null;
 
@@ -42,7 +42,7 @@ export async function releasePrintStation(): Promise<void> {
 }
 
 // ── Impressora deste Chrome ─────────────────────────────────────────────────
-const PRINTER_KEY = 'mirante:print-printer';
+const PRINTER_KEY = 'horsepass:print-printer';
 const PRINTER_MAX = 60;
 let memoryPrinter: string | null = null;
 

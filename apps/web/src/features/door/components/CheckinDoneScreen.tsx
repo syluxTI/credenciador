@@ -59,16 +59,16 @@ export function CheckinDoneScreen({ result, timeZone, nextLabel = 'Próximo', on
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6">
         <span
           aria-hidden="true"
-          className="grid size-16 place-items-center rounded-full bg-success text-shadow [&_svg]:size-9"
+          className="grid size-16 place-items-center rounded-full bg-success text-(--canvas) [&_svg]:size-9"
         >
-          <Check strokeWidth={2.4} />
+          <Check strokeWidth={1.5} />
         </span>
         <div className="grid gap-2">
           <p className="text-body-lg text-fg-muted" data-testid="result-time">
             Check-in feito às {atTime(result.validatedAt, timeZone)}
             {result.replayed ? ' (leitura já registrada)' : ''}
           </p>
-          <h1 className="text-display text-balance break-words" data-testid="result-name">
+          <h1 className="display text-display text-balance break-words" data-testid="result-name">
             {shown.name}
           </h1>
           {detail ? (

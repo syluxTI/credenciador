@@ -157,7 +157,7 @@ function DataSection({ profile }: { profile: Profile }) {
 // ── Avisos ──────────────────────────────────────────────────────────────────
 const PUSH_HINT: Partial<Record<PushStatus, string>> = {
   unsupported:
-    'Este navegador não recebe avisos fora do app. No iPhone, adicione o Mirante à tela de início (iOS 16.4 ou mais novo).',
+    'Este navegador não recebe avisos fora do app. No iPhone, adicione o HorsePass à tela de início (iOS 16.4 ou mais novo).',
   unavailable: 'Os avisos no celular não estão disponíveis neste momento.',
   blocked: 'As notificações estão bloqueadas neste aparelho. Libere nos ajustes do navegador ou do aparelho.',
 };
@@ -378,7 +378,7 @@ function AboutSection() {
         open={confirm}
         onOpenChange={setConfirm}
         title="Sair da conta?"
-        description="Você precisará entrar novamente para acessar o Mirante neste aparelho."
+        description="Você precisará entrar novamente para acessar o HorsePass neste aparelho."
         confirmLabel="Sair"
         tone="danger"
         loading={logout.isPending}

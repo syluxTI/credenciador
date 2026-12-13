@@ -2,7 +2,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RouterProvider } from 'react-router/dom';
 import type { createBrowserRouter } from 'react-router';
-import { MotionRoot, Toaster } from '@/design-system';
+import { MotionRoot, SvgFilters, Toaster } from '@/design-system';
 import { OfflineBanner } from '@/features/pwa/OfflineBanner';
 import { UpdatePrompt } from '@/features/pwa/UpdatePrompt';
 import { createQueryClient } from './query-client';
@@ -21,6 +21,7 @@ export function App({
   return (
     <QueryClientProvider client={queryClient}>
       <MotionRoot>
+        <SvgFilters />
         <RouterProvider router={appRouter} />
         <Toaster />
         <OfflineBanner />

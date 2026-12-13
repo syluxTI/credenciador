@@ -22,7 +22,7 @@ const TONE_CLASS: Record<Look['tone'], string> = {
 function TicketSummary({ ticket, className }: { ticket: ValidatedTicket; className?: string }) {
   return (
     <div className={cn('grid gap-1', className)}>
-      <p className="text-display text-balance break-words" data-testid="result-name">
+      <p className="display text-display text-balance break-words" data-testid="result-name">
         {ticket.holderName}
       </p>
       <p className="font-mono text-title tabular-nums" data-testid="result-document">
@@ -116,7 +116,7 @@ export function ValidationResultScreen({
         <span aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-full bg-warning-soft text-warning-text [&_svg]:size-14">
           {phase.offline ? <WifiOff /> : <CircleHelp />}
         </span>
-        <h1 className="text-display">NÃO VERIFICADO</h1>
+        <h1 className="display text-display">NÃO VERIFICADO</h1>
         <p className="text-body-lg text-fg-muted text-balance" data-testid="result-message">
           {phase.message}
         </p>

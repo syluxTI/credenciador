@@ -17,7 +17,8 @@ async function fillAndSubmit(identifier: string, password: string) {
 describe('LoginPage', () => {
   it('mostra o formulário único (CPF, WhatsApp ou e-mail) e o nome do evento, sem fluxo de cliente', async () => {
     renderApp({ route: '/entrar', session: null });
-    expect(await screen.findByRole('heading', { name: 'Entrar no Mirante' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'HorsePass' })).toBeInTheDocument();
     expect(await screen.findByText('Congresso Teste 2026')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Primeiro Acesso/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();

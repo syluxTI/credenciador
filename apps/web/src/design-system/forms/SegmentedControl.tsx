@@ -26,13 +26,13 @@ export function SegmentedControl<T extends string>({
         // Radix devolve "" ao desmarcar; seleção única obrigatória.
         if (next) onChange(next as T);
       }}
-      className={cn('inline-flex w-full gap-1 rounded-2xl border border-line bg-surface p-1', className)}
+      className={cn('inline-flex w-full gap-1 rounded-full border border-line bg-transparent p-1', className)}
     >
       {options.map((option) => (
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="min-h-11 flex-1 rounded-xl px-4 text-label text-fg-muted transition-[background-color,color] duration-(--duration-fast) hover:text-fg data-[state=on]:bg-brand data-[state=on]:font-bold data-[state=on]:text-on-brand"
+          className="min-h-11 flex-1 rounded-full px-4 text-label text-fg-muted transition-[background-color,color] duration-(--duration-fast) ease-standard hover:text-fg data-[state=on]:bg-brand data-[state=on]:text-on-brand"
         >
           {option.label}
         </ToggleGroup.Item>

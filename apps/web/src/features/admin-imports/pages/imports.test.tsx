@@ -153,7 +153,7 @@ describe('Importação de planilhas', () => {
     expect(await screen.findByText(/40 de 100 linhas processadas/)).toBeInTheDocument();
     expect(await screen.findByText('Importação concluída', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(document.body).toHaveTextContent(/Clientes criados\s*70/);
-    expect(screen.getByRole('link', { name: 'Ver clientes da importação' })).toHaveAttribute('href', `/painel/participantes?importId=${ID}`);
+    expect(screen.getByRole('link', { name: 'Ver clientes da importação' })).toHaveAttribute('href', `/painel/ingressos?aba=participantes&importId=${ID}`);
     expect(screen.getByRole('link', { name: 'Ver ingressos da importação' })).toBeInTheDocument();
   }, 15000);
 

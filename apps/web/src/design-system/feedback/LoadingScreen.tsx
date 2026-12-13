@@ -1,4 +1,4 @@
-import { ExperienceLoader } from '../mirante/ExperienceLoader';
+import { ExperienceLoader } from '../identidade/ExperienceLoader';
 
 /** Tela cheia de carregamento (inicialização da sessão, rotas preguiçosas): asterisco do Experience pulsando. */
 export function LoadingScreen({ label = 'Carregando' }: { label?: string }) {

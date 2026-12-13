@@ -1,4 +1,7 @@
-/* Base global do Mirante: fundo, foco, seleção, rolagem, safe-area e preferências de acessibilidade. */
+/*
+ * Base global do HorsePass: matéria do fundo (grão e vinheta), foco, seleção, rolagem,
+ * safe-area e preferências de acessibilidade.
+ */
 @layer base {
   /*
    * Sem rolagem lateral: colunas implícitas de grade podem encolher abaixo do conteúdo mínimo
@@ -19,29 +22,81 @@
   }
 
   body {
+    position: relative;
     min-height: 100dvh;
     margin: 0;
     background-color: var(--canvas);
-    font-size: 0.9375rem;
-    line-height: 1.375rem;
+    font-size: var(--text-body);
+    line-height: 1.64;
+    font-weight: 400;
     color: var(--fg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
+  /* Matéria do fundo plano (DS §05): vinheta radial escurecendo as bordas, atrás de tudo. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--vinheta);
+  }
+
+  /* Grão animado em overlay: feTurbulence declarado uma vez em <GrainFilter />. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    opacity: var(--grao-opacidade);
+    filter: url(#hp-grao);
+    background: var(--canvas);
+    animation: var(--animate-grao);
+  }
+
   #root {
+    position: relative;
+    z-index: 1;
     min-height: 100dvh;
   }
 
+  /*
+   * Títulos: peso 200-300 com tracking negativo é contrato do DS; o destaque pontual
+   * de uma palavra em 600 vem de <strong> ou da classe .destaque.
+   */
   h1,
   h2,
   h3,
   h4 {
     text-wrap: balance;
+    font-weight: 300;
+  }
+  h1 strong,
+  h2 strong,
+  h3 strong,
+  .destaque {
+    font-weight: 600;
   }
   p {
     text-wrap: pretty;
+  }
+
+  /* Larguras máximas do DS: lead até 52ch, corpo até 46ch. */
+  .lead {
+    max-width: 52ch;
+  }
+  .corpo {
+    max-width: 46ch;
+  }
+
+  /* Ícones: stroke 1.5 na cor do texto, nunca preenchidos nem coloridos. */
+  svg:where([data-slot='icon'], .lucide) {
+    stroke-width: 1.5;
   }
 
   /* Foco visível: anel 2px + afastamento de 2px. */
@@ -87,23 +142,14 @@
     cursor: not-allowed;
   }
 
-  /* Rolagem discreta */
   * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--line-strong);
-    border-radius: 9999px;
-    border: 3px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
+    width: 0;
+    height: 0;
+    display: none;
   }
 
   /* Instalada como PWA: sem rebote que revele o fundo. */
@@ -122,7 +168,26 @@
   white-space: nowrap;
 }
 
-/* Movimento reduzido: só fades curtos. */
+/* Trilho arrastável da edição Echo: slides com encaixe obrigatório. */
+.trilho {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.trilho::-webkit-scrollbar {
+  display: none;
+}
+.trilho > * {
+  scroll-snap-align: start;
+  flex: none;
+}
+
+/*
+ * Movimento reduzido: transições caem para quase zero, o grão para, e os hovers de
+ * transform saem de cena (DS §07 — acessibilidade).
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -132,8 +197,18 @@
     scroll-behavior: auto !important;
     transition-duration: 0.12s !important;
   }
+  body::after {
+    animation: none !important;
+  }
   .motion-safe-shimmer {
     animation: none !important;
+  }
+}
+
+/* Sem ponteiro: nada de hover com transform (DS §07). */
+@media (hover: none) {
+  *:hover {
+    transform: none !important;
   }
 }
 
@@ -142,5 +217,6 @@
   :root {
     --line: var(--line-strong);
     --fg-subtle: var(--fg-muted);
+    --grao-opacidade: 0;
   }
 }

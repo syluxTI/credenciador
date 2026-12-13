@@ -55,7 +55,7 @@ export default function AssistantPage() {
     ask.mutate(trimmed, {
       onError: (e) => {
         setText(trimmed);
-        setError(isApiError(e) ? e.message : 'Não foi possível falar com a Atena. Tente de novo.');
+        setError(isApiError(e) ? e.message : 'Não foi possível falar com a b.ia. Tente de novo.');
       },
       onSettled: () => setPending(null),
     });
@@ -71,7 +71,7 @@ export default function AssistantPage() {
   let body;
   if (state.isPending) {
     body = (
-      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando a Atena">
+      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando a b.ia">
         <Skeleton className="h-12 w-3/4" />
         <Skeleton className="h-20 w-full" />
       </div>
@@ -80,8 +80,8 @@ export default function AssistantPage() {
     body = <ErrorState onRetry={() => void state.refetch()} />;
   } else if (!available) {
     body = (
-      <InlineAlert tone="warning" title="Atena indisponível">
-        {state.data.unavailableMessage ?? 'A Atena está indisponível no momento.'}
+      <InlineAlert tone="warning" title="b.ia indisponível">
+        {state.data.unavailableMessage ?? 'A b.ia está indisponível no momento.'}
       </InlineAlert>
     );
   } else if (messages.length === 0 && pending === null) {
@@ -92,14 +92,14 @@ export default function AssistantPage() {
     );
   } else {
     body = (
-      <div className="flex flex-col gap-4" role="log" aria-live="polite" aria-label="Conversa com a Atena">
+      <div className="flex flex-col gap-4" role="log" aria-live="polite" aria-label="Conversa com a b.ia">
         {messages.map((message) => (
           <Bubble key={message.id} message={message} />
         ))}
         {pending !== null ? <Bubble message={{ role: 'USER', content: pending }} /> : null}
         {ask.isPending ? (
           <div className="flex items-center gap-2 px-1 text-body text-fg-muted">
-            <Spinner size="sm" decorative /> A Atena está respondendo
+            <Spinner size="sm" decorative /> A b.ia está respondendo
           </div>
         ) : null}
         <div ref={endRef} />
@@ -113,7 +113,7 @@ export default function AssistantPage() {
         <BackButton />
         <OwlTile size="bar" className="!size-12 !rounded-[16px]" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-h2 text-fg">Atena</h1>
+          <h1 className="text-h2 text-fg">b.ia</h1>
           <p className="text-body text-fg-muted">Dúvidas sobre o evento e o app</p>
         </div>
         {messages.length > 0 ? (
@@ -148,12 +148,12 @@ export default function AssistantPage() {
         ) : null}
         <form onSubmit={submit} className="flex items-center gap-2 rounded-[22px] bg-surface-muted p-2 pl-4">
           <input
-            aria-label="Pergunta para a Atena"
+            aria-label="Pergunta para a b.ia"
             value={text}
             maxLength={ASSISTANT_QUESTION_MAX}
             disabled={!available || ask.isPending}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Pergunte para a Atena"
+            placeholder="Pergunte para a b.ia"
             className="min-h-11 min-w-0 flex-1 bg-transparent text-body-lg text-fg outline-none placeholder:text-fg-subtle"
           />
           <button
@@ -171,7 +171,7 @@ export default function AssistantPage() {
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Limpar a conversa?"
-        description="Seu histórico com a Atena será apagado. Só você vê essa conversa."
+        description="Seu histórico com a b.ia será apagado. Só você vê essa conversa."
         confirmLabel="Limpar"
         tone="danger"
         onConfirm={async () => {

@@ -17,21 +17,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MapPin } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
-import {
-  BrandLogo,
-  Button,
-  Checkbox,
-  DocumentInput,
-  ErrorState,
-  Field,
-  IconCheck,
-  InlineAlert,
-  Input,
-  SegmentedControl,
-  Select,
-  Skeleton,
-  Switch,
-} from '@/design-system';
+import { Button, Checkbox, DocumentInput, ErrorState, Field, IconCheck, InlineAlert, Input, Logo, SegmentedControl, Select, Skeleton, Switch } from '@/design-system';
 import { ProductLogoMark } from '@/features/catalog/components/ProductMark';
 import { isApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -131,7 +117,7 @@ export default function OrderFormPage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8">
       <div className="flex items-center justify-between gap-3">
-        <BrandLogo brand="brl" height={24} />
+        <Logo height={17} />
         {load.kind === 'ready' ? <span className="text-label text-fg-muted">Pedido {load.data.orderNumber}</span> : null}
       </div>
 

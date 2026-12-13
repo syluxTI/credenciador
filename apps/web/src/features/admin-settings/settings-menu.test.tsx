@@ -23,7 +23,6 @@ describe('menu de Configurações (admin)', () => {
     const sheet = await screen.findByTestId('settings-sheet');
     expect(within(sheet).getByRole('link', { name: /Computador de impressão \(host\)/ })).toHaveAttribute('href', '/credenciamento/impressao');
     expect(within(sheet).getByRole('link', { name: /Usuários da equipe/ })).toHaveAttribute('href', '/painel/equipe');
-    expect(within(sheet).getByRole('link', { name: /Etiquetas em lote/ })).toHaveAttribute('href', '/painel/etiquetas');
     expect(within(sheet).getByRole('link', { name: /Evento/ })).toHaveAttribute('href', '/painel/evento');
     expect(await within(sheet).findByText('Portão A')).toBeInTheDocument();
     // Tocar num link navega e fecha a folha (o menu não tem rota própria).
