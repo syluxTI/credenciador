@@ -1,19 +1,4 @@
-// .railway/railway.ts — Infrastructure as Code do Railway (substitui railway.json/railway.toml).
-//
-// POR QUE ESTE FORMATO: o "Config as Code" (railway.json/toml) foi DEPRECIADO pela Railway: projetos novos
-// já não o usam e a leitura termina em 01/12/2026. O formato atual é este arquivo único por projeto
-// (docs.railway.com/infrastructure-as-code). A Railway NÃO lê este arquivo durante o deploy: ele é aplicado
-// pela CLI, com revisão humana do diff:
-//
-//   npm install -D railway            (SDK; versão testada: 3.17.0)  — nunca é necessário na imagem
-//   railway login && railway link     (ou RAILWAY_API_TOKEN)
-//   railway config plan               (mostra o que mudaria; não altera nada)
-//   railway config apply              (aplica após confirmação)
-//
-// Passo a passo completo: docs/07-deploy.md. Nenhum segredo fica aqui: segredos são definidos no painel
-// (ou `railway variables`) e preservados com preserve().
-//
-// Legenda: [DOC] conferido na documentação oficial; [SUP] suposição a validar no primeiro `railway config plan`.
+
 import { defineRailway, github, postgres, preserve, project, service } from 'railway/iac';
 
 // [SUP] Repositório GitHub conectado ao Railway. Ajuste "ORGANIZACAO/REPOSITORIO" ao seu (único ponto a editar).
