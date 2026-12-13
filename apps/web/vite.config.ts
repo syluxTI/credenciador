@@ -7,6 +7,15 @@ import { defineConfig } from 'vitest/config';
 const API_TARGET = process.env['API_PROXY_TARGET'] ?? 'http://127.0.0.1:3333';
 const proxy = { '/api': { target: API_TARGET, changeOrigin: false } };
 
+const allowedHosts = [
+  '.local',
+  '.sylux.com.br',
+  ...(process.env['WEB_DEV_ALLOWED_HOSTS'] ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean),
+];
+
 export default defineConfig({
   plugins: [
     react(),
@@ -66,13 +75,14 @@ export default defineConfig({
     host: process.env['WEB_DEV_HOST'] ?? '0.0.0.0',
     port: Number(process.env['WEB_DEV_PORT'] ?? 5173),
     strictPort: true,
-    allowedHosts: ['.local'],
+    allowedHosts,
     proxy,
   },
   preview: {
     host: '127.0.0.1',
     port: Number(process.env['WEB_PREVIEW_PORT'] ?? 4173),
     strictPort: true,
+    allowedHosts,
     proxy,
   },
   test: {
